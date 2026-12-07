@@ -1,0 +1,87 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}Topics · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Topics{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Library</div>
+    <h1>Topics &amp; subjects</h1>
+    <p class="text-muted mb-0">Group content into subjects students can browse and filter by.</p>
+  </div>
+  <a href="{% url 'topics:create' %}" class="btn btn-brand"><i class="bi bi-plus-lg me-1"></i> Add topic</a>
+</div>
+
+<div class="surface-card table-card">
+  <div class="card-head">
+    <form method="get" class="filter-bar w-100">
+      <input type="search" name="q" value="{{ q }}" class="form-control filter-search" placeholder="Search topics…" aria-label="Search topics">
+      <select name="status" class="form-select" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+      <button type="submit" class="btn btn-soft"><i class="bi bi-search me-1"></i> Filter</button>
+      {% if q or status_filter %}<a href="{% url 'topics:list' %}" class="btn btn-link text-muted">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr><th>Topic</th><th>Content</th><th>Status</th><th>Created</th><th class="text-end">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for topic in page_obj %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  {% if topic.thumbnail %}
+                    <img src="{% url 'topics:thumbnail' topic.pk %}" alt="" width="40" height="40" loading="lazy" class="rounded" style="object-fit:cover;">
+                  {% else %}
+                    <span class="file-icon" style="background:var(--brand-soft);color:var(--brand-ink);"><i class="bi bi-collection"></i></span>
+                  {% endif %}
+                  <div>
+                    <div class="fw-semibold text-ink">{{ topic.name }}</div>
+                    <div class="text-muted" style="font-size:0.75rem;">{{ topic.description|default:"No description"|truncatechars:56 }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="small"><strong>{{ topic.content_count }}</strong> item{{ topic.content_count|pluralize }}</div>
+                <div class="text-muted" style="font-size:0.72rem;">{{ topic.published_count }} published</div>
+              </td>
+              <td>
+                {% if topic.status == 'active' %}
+                  <span class="badge badge-soft-success">Active</span>
+                {% else %}
+                  <span class="badge badge-soft-muted">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-muted small">{{ topic.created_at|date:"d M Y" }}</td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <a href="{% url 'topics:edit' topic.pk %}" class="btn btn-sm btn-soft" title="Edit topic"><i class="bi bi-pencil"></i></a>
+                  <form method="post" action="{% url 'topics:delete' topic.pk %}" data-confirm="Delete “{{ topic.name|escapejs }}”? This cannot be undone.">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete topic" {% if topic.content_count %}disabled{% endif %}><i class="bi bi-trash3"></i></button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/pagination.html" %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-collection"></i></div>
+      <h3>No topics found</h3>
+      <p>{% if q or status_filter %}Try a different search or status.{% else %}Create your first topic to start organising content.{% endif %}</p>
+      <a href="{% url 'topics:create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i> Add topic</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

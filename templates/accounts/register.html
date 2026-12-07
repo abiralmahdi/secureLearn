@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Create a student account · {{ SITE_NAME }}{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+  <aside class="auth-aside">
+    <div>
+      <a href="{% url 'home' %}" class="auth-brand">
+        <span class="brand-mark"><i class="bi bi-shield-lock"></i></span>
+        <span>{{ SITE_NAME }}</span>
+      </a>
+      <h1>One account.<br>Only your material.</h1>
+      <p>Register as a student to receive secure access to the courses and documents your administrator shares with you.</p>
+      <div class="auth-points">
+        <div class="auth-point"><i class="bi bi-collection-play"></i><span>Videos stream inside the portal, never as public files</span></div>
+        <div class="auth-point"><i class="bi bi-file-earmark-lock"></i><span>PDFs open in a restricted, watermarked viewer</span></div>
+        <div class="auth-point"><i class="bi bi-hourglass-split"></i><span>Short-lived playback authorisation on every session</span></div>
+      </div>
+    </div>
+    <div class="auth-foot">No public content. No public registration for administrators.</div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <a href="{% url 'home' %}" class="auth-brand mobile-brand" style="color: var(--ink);">
+        <span class="brand-mark"><i class="bi bi-shield-lock"></i></span>
+        <span>{{ SITE_NAME }}</span>
+      </a>
+
+      <h2>Create your account</h2>
+      <p class="lead-sm">It takes a minute. Your administrator will share content once you are registered.</p>
+
+      {% include "partials/messages.html" %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'accounts:register' %}" novalidate>
+        {% csrf_token %}
+        {% include "partials/form_field.html" with field=form.full_name %}
+        <div class="row g-3">
+          <div class="col-md-6">{% include "partials/form_field.html" with field=form.username %}</div>
+          <div class="col-md-6">{% include "partials/form_field.html" with field=form.contact_number %}</div>
+        </div>
+        {% include "partials/form_field.html" with field=form.email %}
+        <div class="row g-3">
+          <div class="col-md-6">{% include "partials/form_field.html" with field=form.password1 %}</div>
+          <div class="col-md-6">{% include "partials/form_field.html" with field=form.password2 %}</div>
+        </div>
+
+        <div class="alert alert-info small d-flex gap-2 align-items-start mt-2">
+          <i class="bi bi-info-circle mt-1"></i>
+          <div>Use at least 10 characters and avoid common passwords. You can change it later from your profile.</div>
+        </div>
+
+        <button type="submit" class="btn btn-brand w-100 py-2 mt-2">
+          <i class="bi bi-person-plus me-1"></i> Create student account
+        </button>
+      </form>
+
+      <div class="auth-switch text-center">
+        Already registered? <a href="{% url 'accounts:login' %}">Sign in instead</a>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

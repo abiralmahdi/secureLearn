@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Sign in · {{ SITE_NAME }}{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+  <aside class="auth-aside">
+    <div>
+      <a href="{% url 'home' %}" class="auth-brand">
+        <span class="brand-mark"><i class="bi bi-shield-lock"></i></span>
+        <span>{{ SITE_NAME }}</span>
+      </a>
+      <h1>Training material,<br>shared on your terms.</h1>
+      <p>A private library for enrolled students. Your administrator decides exactly what you can open — nothing more.</p>
+      <div class="auth-points">
+        <div class="auth-point"><i class="bi bi-shield-check"></i><span>Permission-checked video and document delivery</span></div>
+        <div class="auth-point"><i class="bi bi-person-video3"></i><span>Encrypted streaming with personalised watermarking</span></div>
+        <div class="auth-point"><i class="bi bi-clock-history"></i><span>Access is logged and can be revoked at any time</span></div>
+      </div>
+    </div>
+    <div class="auth-foot">Content viewed in this portal is intended for the named account holder only.</div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <a href="{% url 'home' %}" class="auth-brand mobile-brand" style="color: var(--ink);">
+        <span class="brand-mark"><i class="bi bi-shield-lock"></i></span>
+        <span>{{ SITE_NAME }}</span>
+      </a>
+
+      <h2>Welcome back</h2>
+      <p class="lead-sm">Sign in to reach the training material shared with you.</p>
+
+      {% include "partials/messages.html" %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger d-flex gap-2 align-items-start">
+          <i class="bi bi-exclamation-octagon mt-1"></i>
+          <div>{% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</div>
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'accounts:login' %}" novalidate>
+        {% csrf_token %}
+        {% include "partials/form_field.html" with field=form.username %}
+        {% include "partials/form_field.html" with field=form.password %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button type="submit" class="btn btn-brand w-100 py-2 mt-2">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Sign in
+        </button>
+      </form>
+
+      <div class="auth-help-links">
+        <a class="small" href="{% url 'accounts:password_reset' %}">Forgot your password?</a>
+        <span class="small text-muted">New here? <a href="{% url 'accounts:register' %}">Create an account</a></span>
+      </div>
+
+      <div class="auth-switch border-top pt-3 mt-4">
+        <i class="bi bi-lock me-1"></i> Administrator accounts are provisioned separately and cannot be self-registered.
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

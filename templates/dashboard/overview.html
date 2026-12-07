@@ -1,0 +1,170 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}Overview · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Overview{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Administrator</div>
+    <h1>Good to see you, {{ request.user.get_short_name }}.</h1>
+    <p class="text-muted mb-0">Here is what is happening across your training library.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'topics:create' %}" class="btn btn-soft"><i class="bi bi-collection me-1"></i> New topic</a>
+    <a href="{% url 'contents_admin:create' %}" class="btn btn-brand"><i class="bi bi-plus-lg me-1"></i> Add content</a>
+  </div>
+</div>
+
+{% if pending_videos %}
+  <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div class="d-flex gap-2 align-items-center">
+      <i class="bi bi-hourglass-split"></i>
+      <span>{{ pending_videos }} video{{ pending_videos|pluralize }} still being prepared for secure playback. If processing is stuck, run <code>python manage.py build_hls --failed</code>.</span>
+    </div>
+    <a href="{% url 'contents_admin:list' %}" class="btn btn-sm btn-soft">Review content</a>
+  </div>
+{% endif %}
+
+<div class="stat-grid mb-4">
+  <div class="surface-card stat-card">
+    <div class="stat-icon blue"><i class="bi bi-people"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.total_students }}</div>
+      <div class="stat-label">Registered students</div>
+      <div class="stat-hint">{{ stats.active_students }} active</div>
+    </div>
+  </div>
+  <div class="surface-card stat-card">
+    <div class="stat-icon"><i class="bi bi-collection"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.total_topics }}</div>
+      <div class="stat-label">Topics / subjects</div>
+      <div class="stat-hint">Organising your library</div>
+    </div>
+  </div>
+  <div class="surface-card stat-card">
+    <div class="stat-icon amber"><i class="bi bi-easel2"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.total_content }}</div>
+      <div class="stat-label">Content items</div>
+      <div class="stat-hint">{{ stats.published_content }} published</div>
+    </div>
+  </div>
+  <div class="surface-card stat-card">
+    <div class="stat-icon rose"><i class="bi bi-share"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.total_shares }}</div>
+      <div class="stat-label">Active shares</div>
+      <div class="stat-hint">Across all students</div>
+    </div>
+  </div>
+  <div class="surface-card stat-card">
+    <div class="stat-icon blue"><i class="bi bi-camera-video"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.total_videos }}</div>
+      <div class="stat-label">Videos</div>
+      <div class="stat-hint">Encrypted HLS delivery</div>
+    </div>
+  </div>
+  <div class="surface-card stat-card">
+    <div class="stat-icon rose"><i class="bi bi-file-earmark-pdf"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.total_pdfs }}</div>
+      <div class="stat-label">PDF documents</div>
+      <div class="stat-hint">Restricted in-browser viewer</div>
+    </div>
+  </div>
+  <div class="surface-card stat-card">
+    <div class="stat-icon slate"><i class="bi bi-person-check"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.active_students }}</div>
+      <div class="stat-label">Active accounts</div>
+      <div class="stat-hint">Able to sign in</div>
+    </div>
+  </div>
+  <div class="surface-card stat-card">
+    <div class="stat-icon"><i class="bi bi-journal-check"></i></div>
+    <div>
+      <div class="stat-value">{{ stats.published_content }}</div>
+      <div class="stat-label">Published content</div>
+      <div class="stat-hint">Visible when shared</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="surface-card table-card h-100">
+      <div class="card-head">
+        <h2>Recently shared</h2>
+        <a href="{% url 'activity_logs:list' %}?type=share_grant" class="small">View sharing log</a>
+      </div>
+      {% if recent_shares %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr><th>Student</th><th>Content</th><th>Shared</th></tr>
+            </thead>
+            <tbody>
+              {% for share in recent_shares %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="avatar" style="width:32px;height:32px;font-size:0.72rem;">{{ share.student.get_short_name|slice:":1"|upper }}</span>
+                      <div>
+                        <a href="{% url 'accounts_admin:student_detail' share.student_id %}" class="fw-semibold text-ink">{{ share.student.display_name }}</a>
+                        <div class="text-muted" style="font-size:0.72rem;">@{{ share.student.username }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <a href="{% url 'contents_admin:detail' share.content_id %}" class="text-ink fw-semibold">{{ share.content.title|truncatechars:38 }}</a>
+                    <div class="text-muted" style="font-size:0.72rem;">{{ share.content.topic.name }}</div>
+                  </td>
+                  <td class="text-nowrap">
+                    <div class="small">{{ share.shared_at|date:"d M Y" }}</div>
+                    <div class="text-muted" style="font-size:0.72rem;">{{ share.shared_at|time:"H:i" }}</div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-share"></i></div>
+          <h3>Nothing shared yet</h3>
+          <p class="mb-0">Open a published content item and use the Share button to grant student access.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="surface-card h-100">
+      <div class="card-head">
+        <h2>Recent activity</h2>
+        <a href="{% url 'activity_logs:list' %}" class="small">Full log</a>
+      </div>
+      <div class="card-body">
+        {% if recent_activity %}
+          <div class="timeline">
+            {% for log in recent_activity %}
+              <div class="timeline-item">
+                <div class="t-title">{{ log.get_activity_type_display }}</div>
+                <div class="t-meta">
+                  {% if log.user %}{{ log.user.display_name }}{% else %}Anonymous{% endif %}
+                  {% if log.content_title %} · {{ log.content_title|truncatechars:32 }}{% endif %}
+                  · {{ log.timestamp|timesince }} ago
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted mb-0 small">No activity recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

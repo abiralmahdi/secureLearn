@@ -1,0 +1,53 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}{% if is_create %}New topic{% else %}Edit topic{% endif %} · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Topics{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><a href="{% url 'topics:list' %}" class="text-muted">Topics</a> / {% if is_create %}New{% else %}Edit{% endif %}</div>
+    <h1>{% if is_create %}Create a topic{% else %}Edit “{{ topic.name }}”{% endif %}</h1>
+    <p class="text-muted mb-0">Topics give students a simple way to browse and filter their material.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="surface-card">
+      <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>{% endif %}
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          {% include "partials/form_field.html" with field=form.name %}
+          {% include "partials/form_field.html" with field=form.description %}
+          {% include "partials/form_field.html" with field=form.thumbnail %}
+          {% include "partials/form_field.html" with field=form.status %}
+          <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-brand"><i class="bi bi-check2 me-1"></i> {% if is_create %}Create topic{% else %}Save changes{% endif %}</button>
+            <a href="{% url 'topics:list' %}" class="btn btn-soft">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="surface-card">
+      <div class="card-head"><h2>Topic preview</h2></div>
+      <div class="card-body">
+        {% if topic and topic.thumbnail %}
+          <img src="{% url 'topics:thumbnail' topic.pk %}" alt="Current thumbnail" class="img-fluid rounded mb-2" style="max-height:160px;object-fit:cover;">
+        {% endif %}
+        {% if topic %}
+          <div class="detail-list">
+            <div class="detail-row"><dt>Content items</dt><dd>{{ topic.contents.count }}</dd></div>
+            <div class="detail-row"><dt>Created</dt><dd>{{ topic.created_at|date:"d M Y" }}</dd></div>
+            <div class="detail-row"><dt>Status</dt><dd>{% if topic.status == 'active' %}<span class="badge badge-soft-success">Active</span>{% else %}<span class="badge badge-soft-muted">Inactive</span>{% endif %}</dd></div>
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">The thumbnail appears on student content cards when the content has no thumbnail of its own. Inactive topics are hidden from students entirely.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

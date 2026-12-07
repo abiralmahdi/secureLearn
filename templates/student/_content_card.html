@@ -1,0 +1,31 @@
+<article class="surface-card content-card">
+  <a href="{% url 'student:content_detail' content.pk %}" class="content-thumb" aria-label="Open {{ content.title }}">
+    {% if content.thumbnail %}
+      <img src="{% url 'contents_admin:thumbnail' content.pk %}" alt="" loading="lazy">
+    {% else %}
+      <span class="thumb-fallback">
+        <i class="bi bi-easel2"></i>
+        <span>{{ content.topic.name }}</span>
+      </span>
+    {% endif %}
+    <span class="type-badge badge badge-soft-dark">
+      <i class="bi bi-camera-video me-1"></i>{{ content.video_file_count }}
+      <i class="bi bi-file-earmark-pdf ms-2 me-1"></i>{{ content.pdf_file_count }}
+    </span>
+  </a>
+  <div class="card-body">
+    <div class="section-title">{{ content.topic.name }}</div>
+    <h3><a href="{% url 'student:content_detail' content.pk %}">{{ content.title }}</a></h3>
+    <p class="card-desc">{{ content.description|default:"No description provided." }}</p>
+    <div class="card-meta-row">
+      <span><i class="bi bi-camera-video me-1"></i>{{ content.video_file_count }} video{{ content.video_count|pluralize }}</span>
+      <span><i class="bi bi-file-earmark-pdf me-1"></i>{{ content.pdf_file_count }} PDF{{ content.pdf_count|pluralize }}</span>
+    </div>
+    <div class="card-footer">
+      <span class="text-muted" style="font-size:0.72rem;">
+        {% if content.shared_at %}<i class="bi bi-share me-1"></i>Shared {{ content.shared_at|date:"d M Y" }}{% else %}<i class="bi bi-calendar3 me-1"></i>{{ content.created_at|date:"d M Y" }}{% endif %}
+      </span>
+      <a href="{% url 'student:content_detail' content.pk %}" class="btn btn-sm btn-brand">View content <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+  </div>
+</article>

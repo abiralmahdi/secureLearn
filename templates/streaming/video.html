@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ content_file.original_filename }} · {{ SITE_NAME }}{% endblock %}
+{% block body_class %}is-viewer viewer-body{% endblock %}
+
+{% block extra_head %}
+  {% if can_play %}<link rel="stylesheet" href="{% static 'vendor/shaka/controls.css' %}">{% endif %}
+{% endblock %}
+
+{% block body %}
+<header class="viewer-bar">
+  <div class="d-flex align-items-center gap-3 min-w-0">
+    <a href="{{ back_url }}" class="btn btn-sm btn-outline-light flex-shrink-0"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    <div class="min-w-0">
+      <div class="viewer-title">{{ content_file.original_filename }}</div>
+      <div class="viewer-sub">{{ content.topic.name }} · {{ content.title|truncatechars:60 }}</div>
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-2 text-nowrap">
+    <span class="badge badge-soft-dark"><i class="bi bi-shield-lock me-1"></i>Protected</span>
+    <span class="viewer-sub d-none d-md-inline">{{ request.user.display_name }}</span>
+  </div>
+</header>
+
+<main class="viewer-content">
+  <div class="video-wrap">
+    {% if can_play %}
+      <div id="videoStage"
+           class="player-shell protected-media"
+           data-source="{{ source_url }}"
+           data-kind="{{ source_kind }}"
+           data-session-end-url="{% if session_id %}{% url 'streaming:session_end' session_id %}{% endif %}"
+           data-watermark="{{ watermark }}">
+        <video id="videoPlayer" playsinline></video>
+        <div class="watermark-layer" aria-hidden="true">
+          <span class="watermark-tile">{{ watermark }}</span>
+          <span class="watermark-tile">{{ watermark }}</span>
+          <span class="watermark-tile">{{ watermark }}</span>
+          <span class="watermark-tile">{{ watermark }}</span>
+        </div>
+        <div class="player-error" id="playerError" role="alert">
+          <div>
+            <i class="bi bi-exclamation-triangle"></i>
+            <p class="mb-2" id="playerErrorText">Playback could not be started.</p>
+            <button type="button" class="btn btn-sm btn-outline-light" onclick="window.location.reload()">Reload player</button>
+          </div>
+        </div>
+      </div>
+      <div class="video-meta">
+        <div>
+          <h1 class="h5 mb-1">{{ content_file.original_filename }}</h1>
+          <div class="text-muted small">
+            {{ content.title }} · {{ content.topic.name }}
+            {% if source_kind == 'raw' %}<span class="badge badge-soft-warning ms-2">Compatibility stream</span>{% endif %}
+          </div>
+        </div>
+        <div class="video-actions">
+          <a href="{{ back_url }}" class="btn btn-sm btn-soft"><i class="bi bi-collection-play me-1"></i> Content overview</a>
+        </div>
+      </div>
+      <div class="alert alert-info small mt-3 mb-0" style="max-width:1180px;margin:0 auto;">
+        <i class="bi bi-info-circle me-1"></i>
+        Playback is personalised with your account watermark and logged. Download controls are intentionally not provided.
+      </div>
+      <span id="viewerCsrfToken" hidden>{{ csrf_token }}</span>
+    {% else %}
+      <div class="waiting-card">
+        <div class="wait-icon">
+          {% if content_file.hls_status == 'failed' %}
+            <i class="bi bi-exclamation-triangle"></i>
+          {% else %}
+            <i class="bi bi-hourglass-split"></i>
+          {% endif %}
+        </div>
+        <h2 class="h4">
+          {% if content_file.hls_status == 'failed' %}Video temporarily unavailable{% else %}Preparing secure playback{% endif %}
+        </h2>
+        <p class="text-muted mb-4">
+          {% if content_file.hls_status == 'failed' %}
+            This video could not be prepared for streaming. Please contact your administrator.
+          {% else %}
+            This video is being packaged into an encrypted stream. This usually takes a few minutes for new uploads. Refresh this page to check again.
+          {% endif %}
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+          <button type="button" class="btn btn-brand" onclick="window.location.reload()"><i class="bi bi-arrow-clockwise me-1"></i> Check again</button>
+          <a href="{{ back_url }}" class="btn btn-soft">Back to content</a>
+        </div>
+        <div class="text-muted mt-3" style="font-size:0.75rem;">Status: {{ hls_status }}</div>
+      </div>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+  {% if can_play %}
+    <script src="{% static 'vendor/shaka/shaka-player.ui.js' %}"></script>
+    <script src="{% static 'js/video_player.js' %}"></script>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}Replace file · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Replace file{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><a href="{% url 'contents_admin:detail' content.pk %}" class="text-muted">{{ content.title|truncatechars:40 }}</a> / Replace</div>
+    <h1>Replace “{{ content_file.original_filename }}”</h1>
+    <p class="text-muted mb-0">The new file must be the same type ({{ content_file.get_file_type_display }}). The old file is removed after a successful replacement.</p>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="surface-card">
+      <div class="card-body">
+        <div class="alert alert-warning small">
+          <i class="bi bi-exclamation-triangle me-1"></i>
+          Replacing a file does not affect existing shares. Students keep access to the content item.
+        </div>
+        {% if form.non_field_errors %}<div class="alert alert-danger">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>{% endif %}
+        <form method="post" enctype="multipart/form-data" novalidate data-confirm="Replace the current file? This cannot be undone.">
+          {% csrf_token %}
+          {% include "partials/form_field.html" with field=form.file %}
+          <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-brand"><i class="bi bi-arrow-repeat me-1"></i> Replace file</button>
+            <a href="{% url 'contents_admin:detail' content.pk %}" class="btn btn-soft">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="surface-card">
+      <div class="card-head"><h2>Current file</h2></div>
+      <div class="card-body">
+        <dl class="detail-list mb-0">
+          <div class="detail-row"><dt>Name</dt><dd>{{ content_file.original_filename }}</dd></div>
+          <div class="detail-row"><dt>Type</dt><dd>{{ content_file.get_file_type_display }}</dd></div>
+          <div class="detail-row"><dt>Size</dt><dd>{{ content_file.size_bytes|filesizeformat }}</dd></div>
+          <div class="detail-row"><dt>Uploaded</dt><dd>{{ content_file.uploaded_at|date:"d M Y" }}</dd></div>
+          {% if content_file.is_video %}<div class="detail-row"><dt>Stream status</dt><dd>{{ content_file.get_hls_status_display }}</dd></div>{% endif %}
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

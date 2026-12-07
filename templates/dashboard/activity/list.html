@@ -1,0 +1,101 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}Activity · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Activity log{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Security</div>
+    <h1>Activity log</h1>
+    <p class="text-muted mb-0">Sign-ins, content views, playback starts and sharing changes. No invasive tracking.</p>
+  </div>
+</div>
+
+<div class="surface-card table-card">
+  <div class="card-head">
+    <form method="get" class="filter-bar w-100">
+      <input type="search" name="q" value="{{ q }}" class="form-control filter-search" placeholder="Search user or content…" aria-label="Search activity">
+      <select name="type" class="form-select" aria-label="Filter by activity type">
+        <option value="">All activity</option>
+        {% for value, label in activity_types %}
+          <option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select name="content" class="form-select" aria-label="Filter by content">
+        <option value="">All content</option>
+        {% for item in content_options %}
+          <option value="{{ item.pk }}" {% if content_id == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.title|truncatechars:44 }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-soft"><i class="bi bi-search me-1"></i> Filter</button>
+      {% if q or type_filter or content_id %}<a href="{% url 'activity_logs:list' %}" class="btn btn-link text-muted">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead><tr><th>When</th><th>User</th><th>Activity</th><th>Content</th><th>IP</th><th>Details</th></tr></thead>
+        <tbody>
+          {% for log in page_obj %}
+            <tr>
+              <td class="text-nowrap small">
+                {{ log.timestamp|date:"d M Y" }}
+                <div class="text-muted" style="font-size:0.72rem;">{{ log.timestamp|time:"H:i:s" }}</div>
+              </td>
+              <td>
+                {% if log.user %}
+                  <div class="fw-semibold text-ink small">{{ log.user.display_name }}</div>
+                  <div class="text-muted" style="font-size:0.72rem;">@{{ log.user.username }}</div>
+                {% else %}
+                  <span class="text-muted small">Anonymous</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if log.activity_type == 'share_grant' or log.activity_type == 'share_revoke' %}
+                  <span class="badge badge-soft-info">{{ log.get_activity_type_display }}</span>
+                {% elif log.activity_type == 'login' %}
+                  <span class="badge badge-soft-success">{{ log.get_activity_type_display }}</span>
+                {% elif log.activity_type == 'login_failed' or log.activity_type == 'student_deactivated' %}
+                  <span class="badge badge-soft-danger">{{ log.get_activity_type_display }}</span>
+                {% elif log.activity_type == 'video_play' or log.activity_type == 'pdf_view' or log.activity_type == 'content_view' %}
+                  <span class="badge badge-soft-brand">{{ log.get_activity_type_display }}</span>
+                {% else %}
+                  <span class="badge badge-soft-muted">{{ log.get_activity_type_display }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if log.content %}
+                  <a href="{% url 'contents_admin:detail' log.content_id %}" class="small text-ink">{{ log.content.title|truncatechars:34 }}</a>
+                {% elif log.content_title %}
+                  <span class="small text-muted">{{ log.content_title|truncatechars:34 }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+              <td class="text-muted small text-nowrap">{{ log.ip_address|default:"—" }}</td>
+              <td>
+                {% if log.metadata %}
+                  <details>
+                    <summary class="small text-muted" style="cursor:pointer;">View</summary>
+                    <div class="small text-muted mt-1" style="max-width:280px;word-break:break-word;">{{ log.metadata }}</div>
+                  </details>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/pagination.html" %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-activity"></i></div>
+      <h3>No activity found</h3>
+      <p>{% if q or type_filter or content_id %}Try different filters.{% else %}Activity will appear here as students sign in and use shared material.{% endif %}</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

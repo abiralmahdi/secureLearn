@@ -1,0 +1,115 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}{{ student.display_name }} · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Student profile{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><a href="{% url 'accounts_admin:student_list' %}" class="text-muted">Students</a> / Profile</div>
+    <h1>{{ student.display_name }}</h1>
+    <p class="text-muted mb-0">@{{ student.username }} · Joined {{ student.date_joined|date:"d M Y" }}</p>
+  </div>
+  <form method="post" action="{% url 'accounts_admin:student_toggle' student.pk %}" data-confirm="{% if student.is_active %}Deactivate{% else %}Activate{% endif %} this student account?{% if student.is_active %} They will be signed out and live playback will stop.{% endif %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="btn {% if student.is_active %}btn-outline-danger{% else %}btn-brand{% endif %}">
+      <i class="bi {% if student.is_active %}bi-person-slash{% else %}bi-person-check{% endif %} me-1"></i>
+      {% if student.is_active %}Deactivate account{% else %}Activate account{% endif %}
+    </button>
+  </form>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="surface-card mb-4">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+          <span class="avatar avatar-lg">{{ student.get_short_name|slice:":1"|upper }}</span>
+          <div class="min-w-0">
+            <div class="fw-semibold text-ink">{{ student.display_name }}</div>
+            <div class="text-muted small">@{{ student.username }}</div>
+            <div class="mt-1">
+              {% if student.is_active %}<span class="badge badge-soft-success">Active</span>{% else %}<span class="badge badge-soft-danger">Deactivated</span>{% endif %}
+            </div>
+          </div>
+        </div>
+        <hr class="my-3">
+        <dl class="detail-list">
+          <div class="detail-row"><dt>Email</dt><dd>{{ student.email }}</dd></div>
+          <div class="detail-row"><dt>Contact</dt><dd>{{ student.contact_number|default:"—" }}</dd></div>
+          <div class="detail-row"><dt>Date joined</dt><dd>{{ student.date_joined|date:"d M Y, H:i" }}</dd></div>
+          <div class="detail-row"><dt>Last sign-in</dt><dd>{% if student.last_login %}{{ student.last_login|date:"d M Y, H:i" }}{% else %}Never{% endif %}</dd></div>
+          <div class="detail-row"><dt>Active shares</dt><dd>{{ active_shares_count }}</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="surface-card">
+      <div class="card-head"><h2>Recent activity</h2></div>
+      <div class="card-body">
+        {% if recent_activity %}
+          <div class="timeline">
+            {% for log in recent_activity %}
+              <div class="timeline-item">
+                <div class="t-title">{{ log.get_activity_type_display }}</div>
+                <div class="t-meta">
+                  {{ log.timestamp|date:"d M Y, H:i" }}
+                  {% if log.content_title %} · {{ log.content_title|truncatechars:28 }}{% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No activity from this student yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="surface-card table-card">
+      <div class="card-head">
+        <h2>Content access</h2>
+        <span class="small text-muted">{{ active_shares_count }} active share{{ active_shares_count|pluralize }}</span>
+      </div>
+      {% if shares %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead><tr><th>Content</th><th>Access</th><th>Shared</th><th class="text-end">Open</th></tr></thead>
+            <tbody>
+              {% for share in shares %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold text-ink">{{ share.content.title|truncatechars:44 }}</div>
+                    <div class="text-muted" style="font-size:0.75rem;">{{ share.content.topic.name }}</div>
+                  </td>
+                  <td>
+                    {% if share.is_active %}
+                      <span class="badge badge-soft-success">Active</span>
+                    {% else %}
+                      <span class="badge badge-soft-muted">Revoked</span>
+                    {% endif %}
+                  </td>
+                  <td class="small text-nowrap">
+                    {{ share.shared_at|date:"d M Y" }}
+                    <div class="text-muted" style="font-size:0.72rem;">
+                      {% if share.shared_by %}by {{ share.shared_by.get_short_name }}{% endif %}
+                    </div>
+                  </td>
+                  <td class="text-end"><a href="{% url 'contents_admin:detail' share.content_id %}" class="btn btn-sm btn-soft"><i class="bi bi-arrow-up-right"></i></a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state py-5">
+          <div class="empty-icon"><i class="bi bi-share"></i></div>
+          <h3>No content shared</h3>
+          <p class="mb-0">This student cannot see any content yet.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

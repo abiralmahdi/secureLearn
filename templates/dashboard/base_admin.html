@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block body_class %}admin-shell{% endblock %}
+
+{% block body %}
+<div class="offcanvas-lg offcanvas-start admin-sidebar" tabindex="-1" id="adminSidebar" aria-labelledby="adminSidebarLabel">
+  <div class="sidebar-inner">
+    <a class="sidebar-brand" href="{% url 'admin_dashboard' %}" id="adminSidebarLabel">
+      <span class="brand-mark"><i class="bi bi-shield-lock"></i></span>
+      <span>{{ SITE_NAME }}</span>
+    </a>
+
+    <div class="sidebar-label">Workspace</div>
+    <nav class="sidebar-nav" aria-label="Administrator navigation">
+      <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_dashboard' and request.resolver_match.namespace == '' %}active{% endif %}" href="{% url 'admin_dashboard' %}">
+        <i class="bi bi-grid-1x2"></i><span>Overview</span>
+      </a>
+      <a class="sidebar-link {% if request.resolver_match.namespace == 'topics' %}active{% endif %}" href="{% url 'topics:list' %}">
+        <i class="bi bi-collection"></i><span>Topics</span>
+      </a>
+      <a class="sidebar-link {% if request.resolver_match.namespace == 'contents_admin' %}active{% endif %}" href="{% url 'contents_admin:list' %}">
+        <i class="bi bi-play-btn"></i><span>Content</span>
+      </a>
+      <a class="sidebar-link {% if request.resolver_match.namespace == 'accounts_admin' %}active{% endif %}" href="{% url 'accounts_admin:student_list' %}">
+        <i class="bi bi-people"></i><span>Students</span>
+      </a>
+      <a class="sidebar-link {% if request.resolver_match.namespace == 'activity_logs' %}active{% endif %}" href="{% url 'activity_logs:list' %}">
+        <i class="bi bi-activity"></i><span>Activity</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-label">System</div>
+    <nav class="sidebar-nav" aria-label="System navigation">
+      {% if request.user.is_staff %}
+        <a class="sidebar-link" href="{% url 'admin:index' %}">
+          <i class="bi bi-tools"></i><span>Django admin</span>
+        </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="sidebar-user">
+        <span class="avatar">{{ request.user.get_short_name|slice:":1"|upper }}</span>
+        <div class="overflow-hidden">
+          <div class="sidebar-user-name text-truncate">{{ request.user.display_name }}</div>
+          <div class="sidebar-user-role">Administrator</div>
+        </div>
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-light sidebar-logout">
+          <i class="bi bi-box-arrow-left me-1"></i> Sign out
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="admin-main">
+  <header class="admin-topbar">
+    <div class="d-flex align-items-center gap-2 min-w-0">
+      <button class="btn btn-soft btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Open menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <div class="topbar-title text-truncate">{% block topbar_title %}Administrator{% endblock %}</div>
+    </div>
+    <div class="topbar-user">
+      <span class="d-none d-sm-inline text-muted small">{{ request.user.email }}</span>
+      <span class="avatar">{{ request.user.get_short_name|slice:":1"|upper }}</span>
+    </div>
+  </header>
+
+  <main class="admin-content" id="main-content">
+    {% include "partials/messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

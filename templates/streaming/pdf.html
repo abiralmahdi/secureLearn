@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ content_file.original_filename }} · {{ SITE_NAME }}{% endblock %}
+{% block body_class %}is-viewer viewer-body{% endblock %}
+
+{% block body %}
+<header class="viewer-bar">
+  <div class="d-flex align-items-center gap-3 min-w-0">
+    <a href="{{ back_url }}" class="btn btn-sm btn-outline-light flex-shrink-0"><i class="bi bi-arrow-left me-1"></i> Back</a>
+    <div class="min-w-0">
+      <div class="viewer-title">{{ content_file.original_filename }}</div>
+      <div class="viewer-sub">{{ content.topic.name }} · {{ content.title|truncatechars:60 }}</div>
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-2 text-nowrap">
+    <span class="badge badge-soft-dark"><i class="bi bi-shield-lock me-1"></i>Protected</span>
+    <span class="viewer-sub d-none d-md-inline">{{ request.user.display_name }}</span>
+  </div>
+</header>
+
+<main class="viewer-content">
+  <div class="pdf-toast">
+    <div class="alert alert-danger d-none" id="pdfError" role="alert">
+      <i class="bi bi-exclamation-octagon me-1"></i>
+      <span id="pdfErrorText">The document could not be loaded.</span>
+    </div>
+  </div>
+
+  <div class="pdf-toolbar" id="pdfToolbar">
+    <div class="pdf-title d-none d-lg-block" title="{{ display_name }}">{{ display_name }}</div>
+    <div class="vr d-none d-lg-block"></div>
+    <button type="button" class="btn btn-soft" id="pdfPrev" aria-label="Previous page" disabled><i class="bi bi-chevron-up"></i></button>
+    <div class="d-flex align-items-center gap-1">
+      <input type="number" min="1" value="1" class="form-control page-input" id="pdfPageNum" aria-label="Page number" disabled>
+      <span class="text-muted small">/ <span id="pdfPageCount">—</span></span>
+    </div>
+    <button type="button" class="btn btn-soft" id="pdfNext" aria-label="Next page" disabled><i class="bi bi-chevron-down"></i></button>
+    <div class="vr"></div>
+    <button type="button" class="btn btn-soft" id="pdfZoomOut" aria-label="Zoom out" disabled><i class="bi bi-zoom-out"></i></button>
+    <span class="zoom-label" id="pdfZoomLabel">100%</span>
+    <button type="button" class="btn btn-soft" id="pdfZoomIn" aria-label="Zoom in" disabled><i class="bi bi-zoom-in"></i></button>
+    <button type="button" class="btn btn-soft" id="pdfFit" aria-label="Fit width" disabled><i class="bi bi-arrows-angle-contract"></i></button>
+    <div class="toolbar-spacer"></div>
+    <span class="text-muted small d-none d-md-inline"><i class="bi bi-shield-check me-1"></i>Watermarked preview</span>
+  </div>
+
+  <div id="pdfViewer"
+       class="pdf-pages protected-media"
+       data-url="{{ pdf_data_url }}"
+       data-watermark="{{ watermark }}"
+       data-worker="{% static 'vendor/pdfjs/pdf.worker.min.js' %}">
+    <div class="pdf-page" style="width:min(100%, 800px);aspect-ratio:1/1.414;">
+      <div class="page-loading">
+        <div class="text-center">
+          <div class="spinner-border text-brand mb-2" role="status" aria-hidden="true"></div>
+          <div class="small">Opening secure document…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'vendor/pdfjs/pdf.min.js' %}"></script>
+  <script src="{% static 'js/pdf_viewer.js' %}"></script>
+{% endblock %}

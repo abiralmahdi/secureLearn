@@ -1,0 +1,90 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}Content · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Content{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Library</div>
+    <h1>All content</h1>
+    <p class="text-muted mb-0">Create content, attach multiple videos and PDFs, then publish and share.</p>
+  </div>
+  <a href="{% url 'contents_admin:create' %}" class="btn btn-brand"><i class="bi bi-plus-lg me-1"></i> Add content</a>
+</div>
+
+<div class="surface-card table-card">
+  <div class="card-head">
+    <form method="get" class="filter-bar w-100">
+      <input type="search" name="q" value="{{ q }}" class="form-control filter-search" placeholder="Search title, description or topic…" aria-label="Search content">
+      <select name="status" class="form-select" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select name="topic" class="form-select" aria-label="Filter by topic">
+        <option value="">All topics</option>
+        {% for topic in topics %}
+          <option value="{{ topic.pk }}" {% if topic_filter == topic.pk|stringformat:"s" %}selected{% endif %}>{{ topic.name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-soft"><i class="bi bi-search me-1"></i> Filter</button>
+      {% if q or status_filter or topic_filter %}<a href="{% url 'contents_admin:list' %}" class="btn btn-link text-muted">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr><th>Content</th><th>Status</th><th>Files</th><th>Shares</th><th>Updated</th><th class="text-end">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for item in page_obj %}
+            <tr>
+              <td>
+                <div class="fw-semibold"><a href="{% url 'contents_admin:detail' item.pk %}" class="text-ink">{{ item.title }}</a></div>
+                <div class="text-muted" style="font-size:0.75rem;"><i class="bi bi-collection me-1"></i>{{ item.topic.name }}</div>
+              </td>
+              <td>
+                {% if item.status == 'published' %}
+                  <span class="badge badge-soft-success">Published</span>
+                {% elif item.status == 'draft' %}
+                  <span class="badge badge-soft-warning">Draft</span>
+                {% else %}
+                  <span class="badge badge-soft-muted">Archived</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-2 small">
+                  <span title="Videos"><i class="bi bi-camera-video text-muted me-1"></i>{{ item.video_file_count }}</span>
+                  <span title="PDFs"><i class="bi bi-file-earmark-pdf text-muted me-1"></i>{{ item.pdf_file_count }}</span>
+                </div>
+              </td>
+              <td><span class="badge badge-soft-brand">{{ item.share_total }}</span></td>
+              <td class="text-muted small text-nowrap">{{ item.updated_at|date:"d M Y" }}</td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <a href="{% url 'contents_admin:detail' item.pk %}" class="btn btn-sm btn-soft" title="Open"><i class="bi bi-eye"></i></a>
+                  <a href="{% url 'contents_admin:edit' item.pk %}" class="btn btn-sm btn-soft" title="Edit"><i class="bi bi-pencil"></i></a>
+                  {% if item.status == 'published' %}
+                    <a href="{% url 'contents_admin:detail' item.pk %}#sharing" class="btn btn-sm btn-outline-brand" title="Manage sharing"><i class="bi bi-share"></i></a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/pagination.html" %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-play-btn"></i></div>
+      <h3>No content found</h3>
+      <p>{% if q or status_filter or topic_filter %}Try adjusting your filters.{% else %}Create a content item and add its videos and PDF documents.{% endif %}</p>
+      <a href="{% url 'contents_admin:create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i> Add content</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
