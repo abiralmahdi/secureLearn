@@ -1,0 +1,30 @@
+{% extends "base_student.html" %}
+{% block title %}Link unavailable · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="surface-card" style="max-width:680px;margin:3rem auto;">
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-shield-x"></i></div>
+    <h2 class="h4">This link cannot be opened</h2>
+    {% if reason == 'used' %}
+      <p>You have already opened this secure link. Each link can be used only once.</p>
+    {% elif reason == 'expired' %}
+      <p>This secure link has expired. Ask your administrator for a new link.</p>
+    {% elif reason == 'revoked' %}
+      <p>This secure link was revoked by an administrator.</p>
+    {% else %}
+      <p>This secure link is not available to your account.</p>
+    {% endif %}
+    {% if link %}
+      <p class="small text-muted">
+        {{ link.title }}
+        {% if reason == 'expired' %}· Expired {{ link.expires_at|date:"d M Y, H:i" }}{% else %}· Expires {{ link.expires_at|date:"d M Y, H:i" }}{% endif %}
+      </p>
+    {% endif %}
+    <div class="d-flex justify-content-center gap-2 mt-2">
+      <a href="{% url 'secure_links:list' %}" class="btn btn-brand">View secure links</a>
+      <a href="{% url 'student:dashboard' %}" class="btn btn-soft">Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

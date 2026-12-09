@@ -201,7 +201,7 @@ def content_archive(request, pk):
         content=content,
         request=request,
     )
-    messages.success(request, f"“{content.title}” archived. Students no longer see it.")
+    messages.success(request, f"“{content.title}” archived. Users no longer see it.")
     return redirect("contents_admin:detail", pk=content.pk)
 
 

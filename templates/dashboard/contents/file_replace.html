@@ -17,7 +17,7 @@
       <div class="card-body">
         <div class="alert alert-warning small">
           <i class="bi bi-exclamation-triangle me-1"></i>
-          Replacing a file does not affect existing shares. Students keep access to the content item.
+          Replacing a file does not affect existing shares. Users keep access to the content item.
         </div>
         {% if form.non_field_errors %}<div class="alert alert-danger">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>{% endif %}
         <form method="post" enctype="multipart/form-data" novalidate data-confirm="Replace the current file? This cannot be undone.">

@@ -1,0 +1,75 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}Secure links · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Secure links{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">External links</div>
+    <h1>Secure links</h1>
+    <p class="text-muted mb-0">Share a masked, expiring link to any web destination. Choose one-time or repeated access until it expires. Users never see the real URL.</p>
+  </div>
+  <a href="{% url 'secure_links_admin:create' %}" class="btn btn-brand"><i class="bi bi-plus-lg me-1"></i> New secure link</a>
+</div>
+
+<div class="surface-card table-card">
+  <div class="card-head">
+    <form method="get" class="filter-bar w-100">
+      <input type="search" name="q" value="{{ q }}" class="form-control filter-search" placeholder="Search links or users…" aria-label="Search secure links">
+      <select name="status" class="form-select" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+        <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Expired</option>
+        <option value="revoked" {% if status_filter == 'revoked' %}selected{% endif %}>Revoked</option>
+      </select>
+      <button type="submit" class="btn btn-soft"><i class="bi bi-search me-1"></i> Filter</button>
+      {% if q or status_filter %}<a href="{% url 'secure_links_admin:list' %}" class="btn btn-link text-muted">Clear</a>{% endif %}
+    </form>
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="table-responsive scroll-list scroll-list--tall">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr><th>Link</th><th>Recipients</th><th>Opened</th><th>Expires</th><th>Status</th><th class="text-end">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for link in page_obj %}
+            <tr>
+              <td>
+                <div class="fw-semibold text-ink">{{ link.title }}</div>
+                <div class="text-muted" style="font-size:0.75rem;">
+                  {% if link.notes %}{{ link.notes|truncatechars:60 }}{% else %}No notes{% endif %}
+                </div>
+              </td>
+              <td><span class="badge badge-soft-brand">{{ link.access_count }} user{{ link.access_count|pluralize }}</span></td>
+              <td class="small"><strong>{{ link.used_count }}</strong> / {{ link.access_count }}</td>
+              <td class="small text-nowrap">{{ link.expires_at|date:"d M Y, H:i" }}</td>
+              <td>
+                {% if link.status_label == 'Active' %}
+                  <span class="badge badge-soft-success">Active</span>
+                {% elif link.status_label == 'Revoked' %}
+                  <span class="badge badge-soft-muted">Revoked</span>
+                {% else %}
+                  <span class="badge badge-soft-warning">Expired</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{% url 'secure_links_admin:detail' link.pk %}" class="btn btn-sm btn-soft" title="View secure link"><i class="bi bi-eye"></i></a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/pagination.html" %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-link-45deg"></i></div>
+      <h3>No secure links found</h3>
+      <p>{% if q or status_filter %}Try a different search or status.{% else %}Create a masked link to share an external recording securely.{% endif %}</p>
+      <a href="{% url 'secure_links_admin:create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-lg me-1"></i> New secure link</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

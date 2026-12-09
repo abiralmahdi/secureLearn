@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, render
 from apps.accounts.permissions import student_required
 from apps.activity_logs.models import ActivityLog
 from apps.activity_logs.services import log_activity
+from apps.secure_links.models import MaskedLinkAccess
 from apps.sharing.models import ContentShare
 from apps.topics.models import Topic
 
@@ -51,6 +52,15 @@ def dashboard(request):
         .order_by("-shared_at")[:6]
     )
 
+    secure_link_accesses = list(
+        MaskedLinkAccess.objects.filter(user=request.user)
+        .select_related("link")
+        .order_by("used_at", "link__expires_at")
+    )
+    available_secure_links = [
+        access for access in secure_link_accesses if access.status == "available"
+    ][:4]
+
     return render(
         request,
         "student/dashboard.html",
@@ -59,6 +69,8 @@ def dashboard(request):
             "total_topics": total_topics,
             "recent_contents": recent,
             "recent_shares": recent_shares,
+            "available_secure_links": available_secure_links,
+            "available_secure_link_count": len(available_secure_links),
         },
     )
 

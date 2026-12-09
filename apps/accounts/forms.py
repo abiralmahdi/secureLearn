@@ -8,6 +8,7 @@ from django.contrib.auth.forms import (
     SetPasswordForm,
     UserCreationForm,
 )
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 from apps.common.utils import BootstrapFormMixin
@@ -126,6 +127,87 @@ class StudentProfileForm(BootstrapFormMixin, forms.ModelForm):
         if value and not CONTACT_RE.match(value):
             raise ValidationError("Enter a valid contact number (7-20 digits, optional + and spaces).")
         return value
+
+
+class AdminUserEditForm(BootstrapFormMixin, forms.ModelForm):
+    """Administrator form to edit a user's details and optionally reset the password."""
+
+    new_password1 = forms.CharField(
+        label="New password",
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text="Leave blank to keep the current password.",
+    )
+    new_password2 = forms.CharField(
+        label="Confirm new password",
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+
+    class Meta:
+        model = User
+        fields = ("full_name", "username", "email", "contact_number")
+        widgets = {
+            "full_name": forms.TextInput(attrs={"autocomplete": "name"}),
+            "username": forms.TextInput(attrs={"autocomplete": "username"}),
+            "email": forms.EmailInput(attrs={"autocomplete": "email"}),
+            "contact_number": forms.TextInput(attrs={"autocomplete": "tel"}),
+        }
+
+    def clean_username(self):
+        value = self.cleaned_data["username"].strip()
+        if (
+            User.objects.filter(username__iexact=value)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            raise ValidationError("This username is already taken.")
+        return value
+
+    def clean_email(self):
+        value = self.cleaned_data["email"].strip().lower()
+        if (
+            User.objects.filter(email__iexact=value)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            raise ValidationError("Another account already uses this email address.")
+        return value
+
+    def clean_contact_number(self):
+        value = (self.cleaned_data.get("contact_number") or "").strip()
+        if value and not CONTACT_RE.match(value):
+            raise ValidationError(
+                "Enter a valid contact number (7-20 digits, optional + and spaces)."
+            )
+        return value
+
+    def clean(self):
+        cleaned = super().clean()
+        first = cleaned.get("new_password1") or ""
+        second = cleaned.get("new_password2") or ""
+        if first or second:
+            if first != second:
+                self.add_error(
+                    "new_password2", "The two password fields didn’t match."
+                )
+            elif first:
+                try:
+                    validate_password(first, self.instance)
+                except ValidationError as error:
+                    self.add_error("new_password1", error)
+        return cleaned
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        new_password = self.cleaned_data.get("new_password1")
+        if new_password:
+            user.set_password(new_password)
+        if commit:
+            user.save()
+        return user
 
 
 class StyledPasswordChangeForm(BootstrapFormMixin, PasswordChangeForm):

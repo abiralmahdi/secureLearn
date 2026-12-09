@@ -36,8 +36,14 @@ class ActivityLog(models.Model):
         TOPIC_UPDATE = "topic_update", "Topic updated"
         TOPIC_DELETE = "topic_delete", "Topic deleted"
 
-        STUDENT_ACTIVATED = "student_activated", "Student activated"
-        STUDENT_DEACTIVATED = "student_deactivated", "Student deactivated"
+        STUDENT_ACTIVATED = "student_activated", "User activated"
+        STUDENT_DEACTIVATED = "student_deactivated", "User deactivated"
+        ADMIN_USER_UPDATE = "admin_user_update", "User details changed"
+        ADMIN_PASSWORD_RESET = "admin_password_reset", "Password reset by administrator"
+
+        MASKED_LINK_CREATE = "masked_link_create", "Secure link created"
+        MASKED_LINK_REVOKE = "masked_link_revoke", "Secure link revoked"
+        MASKED_LINK_OPEN = "masked_link_open", "Secure link opened"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,

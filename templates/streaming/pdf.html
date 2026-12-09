@@ -63,5 +63,5 @@
 
 {% block extra_js %}
   <script src="{% static 'vendor/pdfjs/pdf.min.js' %}"></script>
-  <script src="{% static 'js/pdf_viewer.js' %}"></script>
+  <script src="{% static 'js/pdf_viewer.js' %}?v={{ ASSET_VERSION }}"></script>
 {% endblock %}

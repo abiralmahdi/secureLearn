@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SecureLearn — application styles
+   SiliconShare - application styles
    Palette: deep teal / navy / warm sand accents
    ========================================================================== */
 
@@ -131,6 +131,27 @@ h1, h2, h3, h4, h5, h6 { color: var(--ink); font-weight: 650; letter-spacing: -0
 }
 .table-hover > tbody > tr:hover > * { background: #f8fafb; }
 .table-responsive { border-radius: var(--radius); }
+
+/* Fixed-height scrollable lists and tables. Keeps long collections compact
+   while the surrounding page stays put. */
+.scroll-list {
+  max-height: 24rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.scroll-list--tall { max-height: 34rem; }
+.scroll-list--short { max-height: 16rem; }
+.scroll-list::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+.scroll-list::-webkit-scrollbar-track { background: transparent; }
+.scroll-list > table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
 
 .avatar {
   width: 38px;
@@ -389,6 +410,13 @@ h1, h2, h3, h4, h5, h6 { color: var(--ink); font-weight: 650; letter-spacing: -0
 .detail-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .detail-row dt { color: var(--muted); font-weight: 500; margin: 0; }
 .detail-row dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; word-break: break-word; }
+.password-reveal summary { cursor: pointer; color: var(--brand-ink); font-size: 0.82rem; font-weight: 600; }
+.password-reveal[open] summary { margin-bottom: 0.35rem; }
+.password-value {
+  display: inline-block; background: #f1f5f9; border: 1px solid var(--line);
+  border-radius: 8px; padding: 0.25rem 0.5rem; font-size: 0.82rem;
+  color: var(--ink); word-break: break-all; font-weight: 500;
+}
 
 /* --------------------------------------------------------------------------
    Viewer shell (video/PDF)
@@ -405,7 +433,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--ink); font-weight: 650; letter-spacing: -0
   position: relative; background: #000; border-radius: 14px; overflow: hidden;
   aspect-ratio: 16 / 9; width: 100%; box-shadow: 0 20px 60px -30px rgba(0,0,0,0.7);
 }
-.player-shell video { width: 100%; height: 100%; display: block; background: #000; }
+.player-shell video { width: 100%; height: 100%; display: block; background: #000; object-fit: contain; }
 .video-meta { max-width: 1180px; margin: 1rem auto 0; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-start; }
 .waiting-card { max-width: 720px; margin: 4rem auto; text-align: center; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 2.5rem 2rem; }
 .waiting-card .wait-icon { width: 64px; height: 64px; border-radius: 18px; background: var(--brand-soft); color: var(--brand-ink); display: grid; place-items: center; margin: 0 auto 1rem; font-size: 1.6rem; }
@@ -419,6 +447,71 @@ h1, h2, h3, h4, h5, h6 { color: var(--ink); font-weight: 650; letter-spacing: -0
 .shaka-video-container { border-radius: 14px; overflow: hidden; }
 .shaka-controls-container { font-family: var(--font-sans); }
 .video-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+/* Custom video player controls (Shaka core, no Shaka UI). */
+.player-bigplay {
+  position: absolute; inset: 0; margin: auto; z-index: 9;
+  width: 78px; height: 78px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(15, 23, 42, 0.62); color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-size: 2rem; cursor: pointer; padding: 0;
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.8);
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.18s ease;
+}
+.player-bigplay:hover { background: var(--brand); transform: scale(1.05); }
+.player-bigplay.is-hidden { opacity: 0; pointer-events: none; }
+.player-controls {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: 1.6rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom));
+  color: #f8fafc;
+  background: linear-gradient(to top, rgba(2, 6, 23, 0.94), rgba(2, 6, 23, 0.62) 55%, transparent);
+  font-family: var(--font-sans);
+}
+.player-seek {
+  -webkit-appearance: none; appearance: none;
+  display: block; width: 100%; height: 20px; margin: 0 0 0.2rem;
+  background: transparent; cursor: pointer;
+  --progress: 0%; --buffered: 0%;
+}
+.player-seek::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 999px;
+  background: linear-gradient(to right,
+    var(--brand) 0 var(--progress),
+    rgba(255, 255, 255, 0.42) var(--progress) var(--buffered),
+    rgba(255, 255, 255, 0.18) var(--buffered) 100%);
+}
+.player-seek::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 16px; margin-top: -5px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--brand);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+}
+.player-seek::-moz-range-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); }
+.player-seek::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--brand); }
+.player-seek::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--brand);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+}
+.player-seek:focus-visible { outline: 2px solid #5eead4; outline-offset: 3px; border-radius: 999px; }
+.player-control-row { display: flex; align-items: center; gap: 0.2rem; }
+.player-btn {
+  border: 0; background: transparent; color: #f8fafc;
+  width: 38px; height: 38px; padding: 0; border-radius: 10px;
+  display: grid; place-items: center; font-size: 1.1rem; line-height: 1;
+  cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+}
+.player-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.player-btn:focus-visible { outline: 2px solid #5eead4; outline-offset: 1px; }
+.player-rate { width: auto; min-width: 46px; padding: 0 0.5rem; font-size: 0.78rem; font-weight: 700; }
+.player-time { font-variant-numeric: tabular-nums; font-size: 0.8rem; color: #e2e8f0; margin: 0 0.4rem; white-space: nowrap; }
+.player-spacer { flex: 1; }
+.player-volume { width: 84px; accent-color: var(--brand); cursor: pointer; }
+.player-shell:fullscreen, .player-shell:-webkit-full-screen {
+  width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0;
+}
+.player-shell:fullscreen video, .player-shell:-webkit-full-screen video { height: 100vh; }
 
 /* PDF */
 .pdf-toolbar {
@@ -442,6 +535,31 @@ h1, h2, h3, h4, h5, h6 { color: var(--ink); font-weight: 650; letter-spacing: -0
 .pdf-watermark span { color: #0f172a; font-size: 0.72rem; font-weight: 600; transform: rotate(-28deg); white-space: nowrap; }
 .pdf-toolbar .pdf-title { font-size: 0.82rem; font-weight: 600; color: var(--ink); max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pdf-toast { max-width: 1080px; margin: 0 auto 1rem; }
+
+/* --------------------------------------------------------------------------
+   Secure links
+   -------------------------------------------------------------------------- */
+.user-picker {
+  display: grid; gap: 0.35rem; max-height: 290px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: 12px; padding: 0.45rem; background: #fbfdff;
+}
+.user-option {
+  display: flex; align-items: flex-start; gap: 0.6rem;
+  padding: 0.45rem 0.55rem; border-radius: 8px; cursor: pointer; margin: 0;
+}
+.user-option:hover { background: #f1f5f9; }
+.user-option .form-check-input { margin-top: 0.15rem; flex-shrink: 0; }
+.user-option-text { font-size: 0.86rem; line-height: 1.3; }
+.link-ticket {
+  display: flex; align-items: center; gap: 0.9rem;
+  border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem; background: #fff;
+}
+.link-ticket-icon {
+  width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
+  background: var(--brand-soft); color: var(--brand-ink);
+  display: grid; place-items: center; font-size: 1.2rem;
+}
+.link-ticket-action { flex-shrink: 0; text-align: center; }
 
 /* --------------------------------------------------------------------------
    Misc
@@ -480,6 +598,15 @@ code { color: var(--brand-dark); background: #f1f5f9; padding: 0.1rem 0.35rem; b
   .pdf-toolbar { top: 0.25rem; }
   .detail-row { flex-direction: column; gap: 0.2rem; }
   .detail-row dd { text-align: left; }
+  .link-ticket { flex-wrap: wrap; }
+  .link-ticket-action { margin-left: auto; }
+}
+
+@media (max-width: 575.98px) {
+  .player-volume { display: none; }
+  .player-time { font-size: 0.72rem; margin: 0 0.2rem; }
+  .player-btn { width: 34px; height: 34px; }
+  .player-bigplay { width: 62px; height: 62px; font-size: 1.6rem; }
 }
 
 @media print {

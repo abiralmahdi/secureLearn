@@ -16,12 +16,12 @@ class ContentForm(BootstrapFormMixin, forms.ModelForm):
         widgets = {
             "title": forms.TextInput(attrs={"placeholder": "e.g. Introduction to Network Security"}),
             "description": forms.Textarea(
-                attrs={"rows": 4, "placeholder": "What will students learn from this material?"}
+                attrs={"rows": 4, "placeholder": "What will users learn from this material?"}
             ),
         }
         help_texts = {
             "thumbnail": "Optional. JPG, PNG or WebP, up to 5 MB.",
-            "status": "Draft and archived content is never visible to students.",
+            "status": "Draft and archived content is never visible to users.",
         }
 
     def clean_title(self):

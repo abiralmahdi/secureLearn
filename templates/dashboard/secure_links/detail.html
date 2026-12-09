@@ -1,0 +1,155 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}{{ link.title }} · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Secure links{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><a href="{% url 'secure_links_admin:list' %}" class="text-muted">Secure links</a> / Detail</div>
+    <h1>{{ link.title }}</h1>
+    <p class="text-muted mb-0">
+      Created {{ link.created_at|date:"d M Y, H:i" }}
+      {% if link.created_by %} by {{ link.created_by.display_name }}{% endif %}
+      · Expires {{ link.expires_at|date:"d M Y, H:i" }}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if link.is_active %}
+      <form method="post" action="{% url 'secure_links_admin:revoke' link.pk %}" data-confirm="Revoke “{{ link.title|escapejs }}”? Recipients will no longer be able to open it.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-slash-circle me-1"></i> Revoke link</button>
+      </form>
+    {% elif not link.is_expired %}
+      <form method="post" action="{% url 'secure_links_admin:reactivate' link.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-brand"><i class="bi bi-arrow-clockwise me-1"></i> Reactivate link</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="surface-card mb-4">
+      <div class="card-head">
+        <h2>Masked link</h2>
+        {% if link.status_label == 'Active' %}
+          <span class="badge badge-soft-success">Active</span>
+        {% elif link.status_label == 'Revoked' %}
+          <span class="badge badge-soft-muted">Revoked</span>
+        {% else %}
+          <span class="badge badge-soft-warning">Expired</span>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        <div class="input-group mb-3">
+          <input type="text" class="form-control" id="maskedLinkUrl" value="{{ masked_url }}" readonly>
+          <button class="btn btn-soft" type="button" data-copy-target="maskedLinkUrl" data-copy-value="{{ masked_url }}" data-copy-label="Copy link">
+            <i class="bi bi-clipboard me-1"></i><span>Copy link</span>
+          </button>
+        </div>
+        <p class="small text-muted">Opening this link while signed in as an administrator previews the destination without using a recipient's access.</p>
+        <dl class="detail-list">
+          <div class="detail-row"><dt>Destination</dt><dd><span class="badge badge-soft-brand">Hidden · server-side</span></dd></div>
+          <div class="detail-row"><dt>Opened</dt><dd>{{ used_count }} of {{ accesses|length }} recipient{{ accesses|length|pluralize }}{% if not link.single_use %} · {{ total_opens }} open{{ total_opens|pluralize }}{% endif %}</dd></div>
+          <div class="detail-row"><dt>Access</dt><dd>{% if link.single_use %}One-time view{% else %}Multiple views until expiry{% endif %}</dd></div>
+        </dl>
+        {% if link.notes %}
+          <hr class="my-3">
+          <p class="small text-muted mb-0">{{ link.notes|linebreaksbr }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="surface-card table-card">
+      <div class="card-head">
+        <h2>Recipients</h2>
+        <span class="small text-muted">{{ accesses|length }} granted</span>
+      </div>
+      {% if accesses %}
+        <div class="table-responsive scroll-list">
+          <table class="table table-hover align-middle">
+            <thead><tr><th>User</th><th>Granted</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for access in accesses %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="avatar" style="width:32px;height:32px;font-size:0.72rem;">{{ access.user.get_short_name|slice:":1"|upper }}</span>
+                      <div>
+                        <div class="fw-semibold text-ink">{{ access.user.display_name }}</div>
+                        <div class="text-muted" style="font-size:0.72rem;">@{{ access.user.username }} · {{ access.user.email }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="small text-muted text-nowrap">{{ access.granted_at|date:"d M Y, H:i" }}</td>
+                  <td>
+                    {% if access.status == 'available' %}
+                      {% if access.open_count %}
+                        <span class="badge badge-soft-brand">Opened {{ access.open_count }}×{% if access.last_opened_at %} · last {{ access.last_opened_at|date:"d M, H:i" }}{% endif %}</span>
+                      {% else %}
+                        <span class="badge badge-soft-success">Available</span>
+                      {% endif %}
+                    {% elif access.status == 'used' %}
+                      <span class="badge badge-soft-brand">Opened {{ access.used_at|date:"d M, H:i" }}</span>
+                    {% elif access.status == 'expired' %}
+                      <span class="badge badge-soft-warning">Expired</span>
+                    {% else %}
+                      <span class="badge badge-soft-muted">Revoked</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state py-4">
+          <div class="empty-icon"><i class="bi bi-people"></i></div>
+          <h3>No recipients yet</h3>
+          <p class="mb-0">Add users below to grant them access.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="surface-card">
+      <div class="card-head"><h2>Add recipients</h2></div>
+      <div class="card-body">
+        {% if available_users %}
+          <form method="post" action="{% url 'secure_links_admin:add_users' link.pk %}">
+            {% csrf_token %}
+            <div class="user-picker mb-3">
+              {% for user in available_users %}
+                <label class="user-option" for="add-user-{{ user.pk }}">
+                  <input class="form-check-input" type="checkbox" name="user_ids" value="{{ user.pk }}" id="add-user-{{ user.pk }}">
+                  <span class="user-option-text">
+                    <span class="d-block fw-semibold">{{ user.display_name }}</span>
+                    <span class="d-block text-muted" style="font-size:0.72rem;">@{{ user.username }}</span>
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+            <button type="submit" class="btn btn-brand w-100"><i class="bi bi-person-plus me-1"></i> Add selected users</button>
+          </form>
+        {% else %}
+          <p class="small text-muted mb-0">Every active user already has this link.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="surface-card mt-4">
+      <div class="card-body small text-muted">
+        <div class="d-flex gap-2 align-items-start">
+          <i class="bi bi-shield-check text-brand fs-5"></i>
+          <div>
+            <strong class="d-block text-ink mb-1">Server-side redirect</strong>
+            The destination is released only after the signed-in user, grant, active state and expiry are all verified. Expired, used and revoked links return an unavailable page.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

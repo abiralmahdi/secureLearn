@@ -53,7 +53,9 @@ if DEBUG and "testserver" not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append("testserver")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
 
-SITE_NAME = os.getenv("SITE_NAME", "SecureLearn")
+SITE_NAME = os.getenv("SITE_NAME", "SiliconShare")
+# Bump to force browsers to reload app CSS/JS after a deploy.
+ASSET_VERSION = os.getenv("ASSET_VERSION", "2026-12-09")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -69,6 +71,7 @@ INSTALLED_APPS = [
     "apps.contents",
     "apps.sharing",
     "apps.streaming",
+    "apps.secure_links",
     "apps.activity_logs",
 ]
 

@@ -53,7 +53,7 @@ def student_required(view_func):
 
             return redirect("admin_dashboard")
         if not is_student(request.user):
-            raise PermissionDenied("Student access is required.")
+            raise PermissionDenied("User access is required.")
         return view_func(request, *args, **kwargs)
 
     return wrapper

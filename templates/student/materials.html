@@ -37,7 +37,7 @@
 </div>
 
 {% if page_obj.object_list %}
-  <div class="content-grid">
+  <div class="content-grid scroll-list">
     {% for content in page_obj %}
       {% include "student/_content_card.html" with content=content %}
     {% endfor %}

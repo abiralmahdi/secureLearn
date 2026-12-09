@@ -7,7 +7,7 @@
   <div>
     <div class="eyebrow">Library</div>
     <h1>Topics &amp; subjects</h1>
-    <p class="text-muted mb-0">Group content into subjects students can browse and filter by.</p>
+    <p class="text-muted mb-0">Group content into subjects users can browse and filter by.</p>
   </div>
   <a href="{% url 'topics:create' %}" class="btn btn-brand"><i class="bi bi-plus-lg me-1"></i> Add topic</a>
 </div>
@@ -27,7 +27,7 @@
   </div>
 
   {% if page_obj.object_list %}
-    <div class="table-responsive">
+    <div class="table-responsive scroll-list scroll-list--tall">
       <table class="table table-hover align-middle">
         <thead>
           <tr><th>Topic</th><th>Content</th><th>Status</th><th>Created</th><th class="text-end">Actions</th></tr>

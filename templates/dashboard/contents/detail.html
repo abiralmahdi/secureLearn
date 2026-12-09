@@ -30,7 +30,7 @@
       <ul class="dropdown-menu dropdown-menu-end">
         {% if content.status != 'archived' %}
           <li>
-            <form method="post" action="{% url 'contents_admin:archive' content.pk %}" data-confirm="Archive “{{ content.title|escapejs }}”? Students will immediately lose visibility.">
+            <form method="post" action="{% url 'contents_admin:archive' content.pk %}" data-confirm="Archive “{{ content.title|escapejs }}”? Users will immediately lose visibility.">
               {% csrf_token %}
               <button type="submit" class="dropdown-item"><i class="bi bi-archive me-2"></i>Archive content</button>
             </form>
@@ -56,7 +56,7 @@
       </div>
       <div class="card-body">
         {% if files %}
-          <div class="mb-3">
+          <div class="mb-3 scroll-list scroll-list--short">
             {% for file in files %}
               <div class="file-row">
                 <span class="file-icon {% if file.file_type == 'video' %}video{% else %}pdf{% endif %}">
@@ -114,22 +114,22 @@
     <div class="surface-card" id="sharing">
       <div class="card-head">
         <h2><i class="bi bi-share me-1 text-brand"></i> Shared with <span class="text-muted fw-normal">({{ active_share_count }})</span></h2>
-        <button type="button" class="btn btn-sm btn-brand" data-bs-toggle="modal" data-bs-target="#shareModal"><i class="bi bi-person-plus me-1"></i> Add students</button>
+        <button type="button" class="btn btn-sm btn-brand" data-bs-toggle="modal" data-bs-target="#shareModal"><i class="bi bi-person-plus me-1"></i> Add users</button>
       </div>
       <div class="card-body">
         {% if shares %}
           <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-            <input type="search" class="form-control form-control-sm" id="sharedListSearch" placeholder="Filter shared students…" style="max-width:260px;" aria-label="Filter shared students">
+            <input type="search" class="form-control form-control-sm" id="sharedListSearch" placeholder="Filter shared users…" style="max-width:260px;" aria-label="Filter shared users">
             <span class="text-muted small ms-auto">{{ shares|length }} shown</span>
           </div>
-          <form method="post" action="{% url 'sharing:revoke' content.pk %}" id="revokeShareForm" data-confirm="Revoke access for the selected students? Their active playback sessions will be closed immediately.">
+          <form method="post" action="{% url 'sharing:revoke' content.pk %}" id="revokeShareForm" data-confirm="Revoke access for the selected users? Their active playback sessions will be closed immediately.">
             {% csrf_token %}
-            <div class="table-responsive rounded border">
-              <table class="table table-hover align-middle mb-0" id="sharedStudentsTable">
+            <div class="table-responsive rounded border scroll-list">
+              <table class="table table-hover align-middle mb-0" id="sharedUsersTable">
                 <thead>
                   <tr>
-                    <th style="width:36px;"><input type="checkbox" class="form-check-input" id="revokeSelectAll" aria-label="Select all shared students"></th>
-                    <th>Student</th><th>Contact</th><th>Shared on</th><th>Shared by</th><th class="text-end">Action</th>
+                    <th style="width:36px;"><input type="checkbox" class="form-check-input" id="revokeSelectAll" aria-label="Select all shared users"></th>
+                    <th>User</th><th>Contact</th><th>Shared on</th><th>Shared by</th><th class="text-end">Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -147,7 +147,7 @@
                       <td class="text-nowrap small">{{ share.shared_at|date:"d M Y" }}<div class="text-muted" style="font-size:0.72rem;">{{ share.shared_at|time:"H:i" }}</div></td>
                       <td class="small">{% if share.shared_by %}{{ share.shared_by.display_name }}{% else %}—{% endif %}</td>
                       <td class="text-end">
-                        <button type="submit" class="btn btn-sm btn-outline-danger" name="student_ids" value="{{ share.student_id }}" onclick="return confirm('Revoke access for {{ share.student.display_name|escapejs }}?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" name="student_ids" value="{{ share.student_id }}" aria-label="Revoke access for {{ share.student.display_name }}">
                           <i class="bi bi-person-dash me-1"></i>Revoke
                         </button>
                       </td>
@@ -162,7 +162,7 @@
           <div class="empty-state py-4">
             <div class="empty-icon"><i class="bi bi-people"></i></div>
             <h3>Not shared with anyone</h3>
-            <p class="mb-2">Only students you explicitly select can open this content.</p>
+            <p class="mb-2">Only users you explicitly select can open this content.</p>
             <button type="button" class="btn btn-brand btn-sm" data-bs-toggle="modal" data-bs-target="#shareModal"><i class="bi bi-share me-1"></i> Share content</button>
           </div>
         {% endif %}
@@ -171,7 +171,7 @@
 
     <div class="surface-card">
       <div class="card-head"><h2><i class="bi bi-activity me-1 text-brand"></i> Recent activity</h2></div>
-      <div class="card-body">
+      <div class="card-body scroll-list">
         {% if recent_activity %}
           <div class="timeline">
             {% for log in recent_activity %}
@@ -217,7 +217,7 @@
         <i class="bi bi-shield-lock text-brand fs-5"></i>
         <div class="small text-muted">
           <strong class="d-block text-ink mb-1">Access rule</strong>
-          Students see this content only while it is published, its topic is active, and an active share exists. Revoking a share also ends live playback sessions.
+          Users see this content only while it is published, its topic is active, and an active share exists. Revoking a share also ends live playback sessions.
         </div>
       </div>
     </div>
@@ -232,22 +232,22 @@
       <div class="modal-header border-0 pb-0">
         <div>
           <h2 class="modal-title fs-5" id="shareModalLabel">Share “{{ content.title|truncatechars:48 }}”</h2>
-          <p class="text-muted small mb-0">Search registered students and choose who can access this entire content item.</p>
+          <p class="text-muted small mb-0">Search registered users and choose who can access this entire content item.</p>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div id="shareStepSearch">
-          <label for="shareStudentSearch" class="form-label">Find students</label>
+          <label for="shareUserSearch" class="form-label">Find users</label>
           <div class="input-group mb-2">
             <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-            <input type="search" id="shareStudentSearch" class="form-control" placeholder="Name, username, email or contact number…" autocomplete="off">
+            <input type="search" id="shareUserSearch" class="form-control" placeholder="Name, username, email or contact number…" autocomplete="off">
           </div>
           <div id="shareSearchResults" class="search-results">
-            <div class="search-hint">Start typing to search registered students.</div>
+            <div class="search-hint">Start typing to search registered users.</div>
           </div>
           <div class="d-flex justify-content-between align-items-center mt-3">
-            <span class="small text-muted"><span id="shareSelectedCount">0</span> selected · already-shared students are disabled</span>
+            <span class="small text-muted"><span id="shareSelectedCount">0</span> selected · already-shared users are disabled</span>
             <button type="button" class="btn btn-link btn-sm text-muted p-0" id="shareClearSelection">Clear selection</button>
           </div>
         </div>
@@ -255,7 +255,7 @@
         <div id="shareStepConfirm" hidden>
           <div class="alert alert-info small mb-3">
             <i class="bi bi-info-circle me-1"></i>
-            These students will gain access to every video and PDF in this content item. You can revoke access at any time.
+            These users will gain access to every video and PDF in this content item. You can revoke access at any time.
           </div>
           <div class="section-title mb-2">Sharing with</div>
           <ul class="share-preview-list" id="sharePreviewList"></ul>

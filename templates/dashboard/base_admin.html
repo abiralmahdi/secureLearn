@@ -23,7 +23,10 @@
         <i class="bi bi-play-btn"></i><span>Content</span>
       </a>
       <a class="sidebar-link {% if request.resolver_match.namespace == 'accounts_admin' %}active{% endif %}" href="{% url 'accounts_admin:student_list' %}">
-        <i class="bi bi-people"></i><span>Students</span>
+        <i class="bi bi-people"></i><span>Users</span>
+      </a>
+      <a class="sidebar-link {% if request.resolver_match.namespace == 'secure_links_admin' %}active{% endif %}" href="{% url 'secure_links_admin:list' %}">
+        <i class="bi bi-link-45deg"></i><span>Secure links</span>
       </a>
       <a class="sidebar-link {% if request.resolver_match.namespace == 'activity_logs' %}active{% endif %}" href="{% url 'activity_logs:list' %}">
         <i class="bi bi-activity"></i><span>Activity</span>

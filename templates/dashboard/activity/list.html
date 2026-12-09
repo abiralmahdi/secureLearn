@@ -33,7 +33,7 @@
   </div>
 
   {% if page_obj.object_list %}
-    <div class="table-responsive">
+    <div class="table-responsive scroll-list scroll-list--tall">
       <table class="table table-hover align-middle">
         <thead><tr><th>When</th><th>User</th><th>Activity</th><th>Content</th><th>IP</th><th>Details</th></tr></thead>
         <tbody>
@@ -52,13 +52,13 @@
                 {% endif %}
               </td>
               <td>
-                {% if log.activity_type == 'share_grant' or log.activity_type == 'share_revoke' %}
+                {% if log.activity_type == 'share_grant' or log.activity_type == 'share_revoke' or log.activity_type == 'masked_link_create' or log.activity_type == 'admin_user_update' %}
                   <span class="badge badge-soft-info">{{ log.get_activity_type_display }}</span>
                 {% elif log.activity_type == 'login' %}
                   <span class="badge badge-soft-success">{{ log.get_activity_type_display }}</span>
-                {% elif log.activity_type == 'login_failed' or log.activity_type == 'student_deactivated' %}
+                {% elif log.activity_type == 'login_failed' or log.activity_type == 'student_deactivated' or log.activity_type == 'masked_link_revoke' or log.activity_type == 'admin_password_reset' %}
                   <span class="badge badge-soft-danger">{{ log.get_activity_type_display }}</span>
-                {% elif log.activity_type == 'video_play' or log.activity_type == 'pdf_view' or log.activity_type == 'content_view' %}
+                {% elif log.activity_type == 'video_play' or log.activity_type == 'pdf_view' or log.activity_type == 'content_view' or log.activity_type == 'masked_link_open' %}
                   <span class="badge badge-soft-brand">{{ log.get_activity_type_display }}</span>
                 {% else %}
                   <span class="badge badge-soft-muted">{{ log.get_activity_type_display }}</span>
@@ -94,7 +94,7 @@
     <div class="empty-state">
       <div class="empty-icon"><i class="bi bi-activity"></i></div>
       <h3>No activity found</h3>
-      <p>{% if q or type_filter or content_id %}Try different filters.{% else %}Activity will appear here as students sign in and use shared material.{% endif %}</p>
+      <p>{% if q or type_filter or content_id %}Try different filters.{% else %}Activity will appear here as users sign in and use shared material.{% endif %}</p>
     </div>
   {% endif %}
 </div>

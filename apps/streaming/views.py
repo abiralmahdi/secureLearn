@@ -10,6 +10,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.accounts.permissions import is_admin
@@ -44,7 +45,8 @@ def _get_file(file_uuid, file_type: str | None = None) -> ContentFile:
 
 def _watermark(user) -> str:
     name = user.get_full_name() if hasattr(user, "get_full_name") else user.username
-    return f"{name} · @{user.username}"
+    year = timezone.now().year
+    return f"Shared with {name} | SiliconArray {year}, All Rights Reserved."
 
 
 def _back_url(user, content):

@@ -118,7 +118,7 @@
       .then(function (data) {
         resultsEl.replaceChildren();
         if (!data.results || data.results.length === 0) {
-          setResultsHint('No active students matched “' + query + '”.');
+          setResultsHint('No active users matched “' + query + '”.');
           return;
         }
         data.results.forEach(function (student) {
@@ -127,7 +127,7 @@
       })
       .catch(function (error) {
         if (error.name === 'AbortError') return;
-        setResultsHint('Could not search students. Please try again.');
+        setResultsHint('Could not search users. Please try again.');
       });
   }
 
@@ -136,7 +136,7 @@
       const query = searchInput.value.trim();
       window.clearTimeout(debounceTimer);
       if (query.length < 1) {
-        setResultsHint('Start typing to search registered students.');
+        setResultsHint('Start typing to search registered users.');
         return;
       }
       debounceTimer = window.setTimeout(function () {
@@ -219,7 +219,7 @@
     confirmBtn.disabled = false;
     confirmBtn.innerHTML = '<i class="bi bi-share me-1"></i> Confirm &amp; share';
     if (searchInput) searchInput.value = '';
-    setResultsHint('Start typing to search registered students.');
+    setResultsHint('Start typing to search registered users.');
   });
 
   // ---------------------------------------------------------------------

@@ -37,20 +37,13 @@
     if (errorBox) errorBox.classList.remove('d-none');
   }
 
-  function timestamp() {
-    return new Date().toLocaleString([], {
-      day: '2-digit', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    });
-  }
-
   function makeWatermark() {
     const layer = document.createElement('div');
     layer.className = 'pdf-watermark';
     layer.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 6; i += 1) {
       const span = document.createElement('span');
-      span.textContent = watermarkText + ' · ' + timestamp();
+      span.textContent = watermarkText;
       layer.appendChild(span);
     }
     return layer;

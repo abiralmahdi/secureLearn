@@ -1,13 +1,13 @@
 # Architecture and Security Notes
 
-This document explains how SecureLearn is put together phase by phase, how a
+This document explains how SiliconShare is put together phase by phase, how a
 request is authorized, and where the security boundaries really are.
 
 ---
 
 ## 1. Design goals
 
-1. Students see **only** material explicitly shared with their account.
+1. Users see **only** material explicitly shared with their account.
 2. Authorization is enforced on the server for every page and every media byte,
    not just in templates.
 3. Uploaded originals and HLS artifacts never receive a public URL.
@@ -26,8 +26,8 @@ features, multi-tenant organisations.
 ### Phase 0 — Project foundation
 
 - Django 5.2 project split into focused apps:
-  `accounts`, `topics`, `contents`, `sharing`, `streaming`, `activity_logs`,
-  plus `common` for shared helpers.
+  `accounts`, `topics`, `contents`, `sharing`, `secure_links`, `streaming`,
+  `activity_logs`, plus `common` for shared helpers.
 - `config/settings.py` is environment-driven (`python-dotenv`) and supports
   SQLite in development and PostgreSQL in production.
 - Uploads live under `PRIVATE_MEDIA_ROOT` (`private_media/` by default), outside
@@ -43,8 +43,9 @@ accidental-leak path (`/media/...` served directly by Nginx/Django).
 
 - Custom `accounts.User` extends `AbstractUser` with `role`, unique email,
   full name and contact number.
-- Roles: `admin` and `student`. Superusers are automatically promoted to admin
-  on save. Public registration always produces a student.
+- Roles: `admin` and `student`. The `student` value is an internal identifier;
+  the interface labels it **User**. Superusers are automatically promoted to
+  admin on save. Public registration always produces a user.
 - Authentication accepts either username or email through
   `EmailOrUsernameBackend`.
 - Administrators are created only by `create_admin`, `createsuperuser`, or the
@@ -56,6 +57,10 @@ accidental-leak path (`/media/...` served directly by Nginx/Django).
   cleared while a session was still open.
 - Password reset uses Django's token flow; the default email backend prints to
   the console until SMTP is configured.
+- Passwords are also stored as raw text in `User.plain_password` (at the product
+  owner's request) so administrators can view them. Django's hashed `password`
+  field remains the authentication source. Passwords set before this feature was
+  enabled have no readable copy.
 
 Why: a single custom user model avoids a later migration from the built-in
 user, and server-side decorators make role checks consistent across views.
@@ -72,8 +77,8 @@ Models:
 
 Lifecycle rules:
 
-- Draft and archived content is never visible to students.
-- Content in an inactive topic is never visible to students.
+- Draft and archived content is never visible to users.
+- Content in an inactive topic is never visible to users.
 - Files are stored under opaque paths (`content_files/<content-id>/<uuid>.ext`);
   the original filename is display metadata only.
 - Upload validation runs in the form and again in the service:
@@ -132,6 +137,13 @@ Components:
 - `apps/streaming/hls.py` — FFmpeg packaging and AES-128 encryption.
 - `apps/streaming/http.py` — private file responses with single-range support.
 - `apps/streaming/views.py` — watch pages and media endpoints.
+- `static/js/video_player.js` — Shaka core plus custom HTML/CSS player controls.
+
+The player deliberately does not use Shaka UI: the vendored UI layer depends on
+remote fonts blocked by the self-only CSP and its CastProxy initialisation is
+fragile. The custom control bar provides visible play/pause, 10-second skip
+buttons, a draggable seek bar, current/duration time, mute/volume, playback
+speed and fullscreen, while Shaka handles HLS parsing and decryption.
 
 #### HLS packaging
 
@@ -157,7 +169,7 @@ Every request that accepts a token re-checks all of the following:
 - token content == file content,
 - active share and visible content (`can_access_file`),
 - live, non-revoked playback session,
-- for students, the session's share row is still the active share.
+- for users, the session's share row is still the active share.
 
 Only then does the playlist get rewritten: the `#EXT-X-KEY` URI and every
 segment URL are replaced with absolute app URLs carrying the same token. No
@@ -168,7 +180,7 @@ static HLS path is exposed.
 - Opening a watch page creates a `PlaybackSession` and a token with a session id.
 - Reloading the same file replaces the user's previous session for that file,
   so reloads do not trip the concurrency limit.
-- For students, if live sessions exceed `MAX_CONCURRENT_STREAMS`, the oldest
+- For users, if live sessions exceed `MAX_CONCURRENT_STREAMS`, the oldest
   sessions are revoked with reason `concurrency_limit`.
 - Administrators are exempt from the concurrency limit.
 - Sessions expire after `STREAM_TOKEN_TTL_SECONDS` and are refreshed lazily via
@@ -206,12 +218,51 @@ Why: the native viewer exposes download/print controls that cannot be removed
 reliably. A canvas viewer makes casual saving less obvious. It does **not**
 prevent a determined user from reading the authorized network response.
 
+### Phase 5b — Masked secure links
+
+External destinations (any web link) are shared through a masked redirector
+rather than pasted into a page.
+
+Models (`apps/secure_links/models.py`):
+
+- `MaskedLink`: unguessable `token`, title, server-side `destination_url`,
+  `expires_at`, active/revoked state, creator, notes.
+- `MaskedLinkAccess`: one row per `(link, user)` with `used_at`, `open_count`
+  and `last_opened_at`. Single-use is enforced **per recipient**, not globally;
+  reusable links can be opened repeatedly until they expire.
+
+Flow:
+
+```text
+Admin creates link
+  -> destination validated as an http(s) URL (any host)
+  -> recipients receive /s/<token>/ only
+
+GET /s/<token>/
+  -> login_required
+  -> MaskedLinkAccess(link, request.user) must exist, otherwise 404
+  -> consume_masked_link() in a transaction with select_for_update()
+       checks active state, expiry, and (for single-use links) used_at
+       updates open_count / last_opened_at, writes MASKED_LINK_OPEN activity
+  -> 302 to the stored destination
+  -> used (single-use) / expired / revoked => 410 unavailable page
+```
+
+The destination is never rendered in a template, copied to the clipboard, or
+included in the user secure-link page. Only `http://` and `https://` schemes are
+accepted; hosts are unrestricted so administrators can share any kind of link,
+while blocking other schemes stops `javascript:` or `data:` values from reaching
+the redirect. Administrators can revoke, reactivate and add recipients later.
+An administrator who opens the masked URL is previewing the destination; this
+does not consume a recipient grant.
+
 ### Phase 6 — Hardening, audit and UI
 
 - Security headers middleware adds CSP, `Permissions-Policy`,
   `Cross-Origin-Opener-Policy`, and `no-store` for authenticated responses.
 - CSP is self-only (`default-src 'self'`, `object-src 'none'`,
-  `frame-ancestors 'none'`); Shaka and PDF.js are local assets.
+  `frame-ancestors 'none'`); Shaka core, the custom player and PDF.js are local
+  assets.
 - CSRF middleware protects every state-changing form.
 - Sessions are HttpOnly, SameSite=Lax, and Secure when `DEBUG=False`.
 - Production settings enable SSL redirect, HSTS, HSTS preload/subdomains and
@@ -219,15 +270,16 @@ prevent a determined user from reading the authorized network response.
 - Rate limits cover login, registration and password reset.
 - Activity log records security-relevant events without player telemetry,
   keystroke tracking or geolocation.
-- Admin and student layouts share Bootstrap components but have separate
+- Admin and user layouts share Bootstrap components but have separate
   navigation and density.
 
 ### Phase 7 — Tests and deployment
 
-- 80 automated tests cover auth/roles, registration uniqueness, upload
+- 98 automated tests cover auth/roles, registration uniqueness, upload
   sniffing, visibility rules, annotation regressions, sharing/revocation,
-  token tampering/expiry, session replacement/concurrency, HLS rewriting,
-  range responses, PDF delivery and audit logging.
+  secure-link expiry/single-use and reusable access/redirect controls, token tampering/expiry,
+  session replacement/concurrency, HLS rewriting, range responses, PDF
+  delivery and audit logging.
 - The test suite uses an in-memory database and a disposable media directory.
 - Deployment guidance covers PostgreSQL, Gunicorn, systemd, Nginx, HTTPS,
   FFmpeg and a periodic HLS builder.
@@ -261,13 +313,21 @@ PlaybackSession
   user, content_file, share
   expires_at, last_seen, revoked_at, revoked_reason
 
+MaskedLink
+  token, title, destination_url (server-side only)
+  expires_at, single_use, is_active, revoked_at, revoked_by
+        │
+        ▼
+MaskedLinkAccess (unique link+user)
+  granted_by, granted_at, used_at, open_count, last_opened_at
+
 ActivityLog
   user, content, content_title, activity_type, metadata, ip_address
 ```
 
 Key invariants:
 
-- A student can have at most one share row per content item.
+- A user can have at most one share row per content item.
 - A share may be revoked and reactivated without creating a duplicate.
 - A playback session belongs to one user and one file.
 - Revoked sessions are never resurrected; a new watch page creates a new one.
@@ -276,13 +336,13 @@ Key invariants:
 
 ## 4. Authorization matrix
 
-| Actor / state | Student dashboard | Shared published content | Unshared / draft / archived | Watch video / PDF | Admin dashboard | Media endpoints |
+| Actor / state | User dashboard | Shared published content | Unshared / draft / archived | Watch video / PDF | Admin dashboard | Media endpoints |
 |---|---|---|---|---|---|---|
 | Anonymous | Redirect to login | — | — | Redirect to login | Redirect to login | Redirect to login |
-| Student, active share | 200 | 200 | 404 | 200 | 403 | Token + live session required |
-| Student, no share | 200 (empty) | — | 404 | 403 | 403 | 403 |
-| Student, revoked share | 200 (item gone) | — | 404 | 403 | 403 | 403 even with old token |
-| Student, deactivated | Signed out | — | — | — | — | Sessions revoked |
+| User, active share | 200 | 200 | 404 | 200 | 403 | Token + live session required |
+| User, no share | 200 (empty) | — | 404 | 403 | 403 | 403 |
+| User, revoked share | 200 (item gone) | — | 404 | 403 | 403 | 403 even with old token |
+| User, deactivated | Signed out | — | — | — | — | Sessions revoked |
 | Admin | Redirect to admin | 200 | 200 | 200 | 200 | Token required; admin session |
 
 Content visibility is a conjunction:
@@ -294,21 +354,26 @@ visible_to_student =
     AND ContentShare(student, content, is_active=True).exists()
 ```
 
+Masked links are authorized separately: `/s/<token>/` requires an
+authenticated user with a matching `MaskedLinkAccess`, an active link and a
+future expiry. Ungranted users receive `404`; used, expired and revoked links
+receive `410`.
+
 ---
 
 ## 5. Request flows
 
-### 5.1 Student opens a video
+### 5.1 User opens a video
 
 ```text
-GET /student/content/1/
-  -> can_access_content(student, content)
+GET /library/content/1/
+  -> can_access_content(user, content)
   -> render file list with /watch/video/<uuid>/
 
 GET /watch/video/<uuid>/
   -> login_required
-  -> can_access_file(student, file)
-  -> active_share_for(student, content)
+  -> can_access_file(user, file)
+  -> active_share_for(user, content)
   -> PlaybackSession created
   -> stream token issued (user, file, content, session, TTL)
   -> render <div data-source="/stream/hls/<uuid>/playlist.m3u8?t=...">
@@ -338,7 +403,7 @@ POST /dashboard/sharing/<content-id>/revoke/
        ActivityLog(SHARE_REVOKE)
   -> redirect back
 
-The student's next playlist/segment/key request:
+The user's next playlist/segment/key request:
   -> can_access_file fails or session is revoked
   -> 403
 ```
@@ -371,6 +436,24 @@ POST /dashboard/content/<id>/files/upload/
        ActivityLog(FILE_UPLOAD)
        on_commit: enqueue HLS build (dev) or leave for build_hls (prod)
 ```
+
+### 5.5 Opening a masked secure link
+
+```text
+GET /s/<token>/
+  -> login_required
+  -> MaskedLinkAccess(link=token.link, user=request.user) exists?
+       no -> 404 (do not confirm the link)
+  -> consume_masked_link(link, user)
+       transaction.atomic + select_for_update
+       rejected if inactive, expired or already used -> 410 page
+       otherwise used_at/open_count updated, ActivityLog(MASKED_LINK_OPEN)
+  -> 302 Location: <stored destination_url>
+```
+
+The redirect target is never part of the rendered user page. After the
+redirect the browser shows the destination host (for example `example.com`); this is
+inherent to any HTTP redirect and is documented as a residual risk.
 
 ---
 
@@ -429,10 +512,12 @@ expiry   -> `expires_at` in the past; token/endpoint checks fail
 | XSS | Autoescaping, strict CSP, no inline scripts | Third-party vendored code must be kept updated |
 | Clickjacking | `X-Frame-Options: DENY`, `frame-ancestors 'none'` | None known |
 | Brute force | Cache-backed login/registration/reset throttling | LocMem is per-process; use shared cache |
-| Admin escalation | Public registration forces student role; admin creation is CLI-only | Protect CLI/server access |
+| Admin escalation | Public registration forces the user role; admin creation is CLI-only | Protect CLI/server access |
 | Media leakage via web server | Private media outside static root; media URL not routed | Misconfigured Nginx alias could expose it; keep it out of web roots |
 | Session theft | HttpOnly/SameSite/Secure cookies, TLS in production | XSS or device compromise remains a risk |
 | Token leakage in logs | Short TTL, `no-store`, same-origin referrer, no query logging recommended | Proxies may log query strings; configure them carefully |
+| Open redirect through secure links | Only http(s) schemes allowed; server-side redirect only; browser shows the destination after redirect | Hosts are unrestricted by design, so a link can point anywhere |
+| Secure-link destination leakage | Destination never rendered, copied or sent before redirect; server-side storage | The destination becomes visible once the browser follows the redirect |
 
 ### What this is not
 
@@ -463,6 +548,7 @@ requests. That is a different infrastructure class from AES-128 HLS.
 | In-process HLS thread by default | Zero extra infrastructure for small installs | Worker restarts can kill a build; production should use the CLI/queue |
 | LocMem rate-limit cache | No Redis required in development | Per-process limits in multi-worker deployments |
 | 404 for unshared content | Does not confirm that an ID exists | Slightly less informative for support |
+| Masked expiring links | Hides the external destination and limits exposure per recipient | The destination is visible after the redirect; link previews (or reusable links) expand exposure |
 
 ---
 
@@ -491,9 +577,10 @@ requests. That is a different infrastructure class from AES-128 HLS.
 
 | Area | Examples |
 |---|---|
-| Accounts | Registration creates student, duplicate username/email, email login, admin redirect, lockout, role guards, deactivation signs out |
+| Accounts | Registration creates a user, duplicate username/email, email login, admin redirect, lockout, role guards, deactivation signs out |
 | Contents | Magic-byte rejection, size cap, shared/unshared/draft/archived visibility, annotation regressions, file order/replace/delete |
-| Sharing | Create/idempotency/uniqueness, revoke, reactivate, bulk revoke, student search, share/revoke endpoints |
+| Sharing | Create/idempotency/uniqueness, revoke, reactivate, bulk revoke, user search, share/revoke endpoints |
+| Secure links | Expiry, single-use and reusable modes, ungranted 404, used/expired/revoked 410, admin preview, successful 302, destination never rendered, http(s)-only validation |
 | Streaming | Watch access, playlist rewriting, key/segment delivery, range requests, tampered/missing tokens, cross-user replay, post-revocation 403 |
 | PDF | Inline delivery, safe filename, cross-user token rejection, missing token |
 | Sessions | Same-file replacement, concurrency cap, admin exemption, client-end endpoint |

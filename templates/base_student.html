@@ -26,6 +26,11 @@
               <i class="bi bi-journal-play me-1"></i>My materials
             </a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.namespace == 'secure_links' %}active{% endif %}" href="{% url 'secure_links:list' %}">
+              <i class="bi bi-link-45deg me-1"></i>Secure links
+            </a>
+          </li>
         </ul>
         <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
           <div class="dropdown">
@@ -57,7 +62,7 @@
   {% include "partials/messages.html" %}
   {% block content %}{% endblock %}
   <footer class="student-footer d-flex flex-wrap justify-content-between gap-2">
-    <span>© {% now "Y" %} {{ SITE_NAME }}. Training materials are for enrolled students only.</span>
+    <span>© {% now "Y" %} {{ SITE_NAME }}. Training materials are for registered users only.</span>
     <span class="text-muted-2">Protected content · Viewing is logged</span>
   </footer>
 </main>

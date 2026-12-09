@@ -16,10 +16,14 @@ urlpatterns = [
     path("dashboard/topics/", include("apps.topics.urls")),
     path("dashboard/content/", include("apps.contents.urls_admin")),
     path("dashboard/sharing/", include("apps.sharing.urls")),
-    path("dashboard/students/", include("apps.accounts.urls_admin")),
+    path("dashboard/users/", include("apps.accounts.urls_admin")),
+    path("dashboard/links/", include("apps.secure_links.urls_admin")),
     path("dashboard/activity/", include("apps.activity_logs.urls")),
-    # Student area.
-    path("student/", include("apps.contents.urls_student")),
+    # User library (role identifiers stay stable internally).
+    path("library/", include("apps.contents.urls_student")),
+    path("library/links/", include("apps.secure_links.urls_student")),
+    # Masked one-time links resolve from a short root URL.
+    path("", include("apps.secure_links.urls_public")),
     # Authenticated media viewing and delivery endpoints.
     path("", include("apps.streaming.urls")),
 ]

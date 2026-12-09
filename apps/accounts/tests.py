@@ -45,6 +45,8 @@ class RegistrationTests(TestCase):
         self.assertEqual(user.role, User.Role.STUDENT)
         self.assertEqual(user.email, "new.student@example.com")
         self.assertTrue(user.check_password(DEFAULT_PASSWORD))
+        self.assertEqual(user.plain_password, DEFAULT_PASSWORD)
+        self.assertEqual(user.get_revealed_password(), DEFAULT_PASSWORD)
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
 
     def test_student_cannot_choose_admin_role(self):
@@ -138,6 +140,85 @@ class RoleAccessTests(TestCase):
         self.client.force_login(student)
         response = self.client.get(reverse("student:dashboard"))
         self.assertEqual(response.status_code, 200)
+
+
+class AdminUserManagementTests(TestCase):
+    def setUp(self):
+        self.admin = make_admin()
+        self.student = make_user(username="managed", email="managed@example.com")
+
+    def test_admin_detail_shows_stored_password(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(
+            reverse("accounts_admin:student_detail", args=[self.student.pk])
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, DEFAULT_PASSWORD)
+
+    def test_admin_edit_updates_details_and_password(self):
+        self.client.force_login(self.admin)
+        new_password = "BrandNewPass!2345"
+        response = self.client.post(
+            reverse("accounts_admin:student_edit", args=[self.student.pk]),
+            {
+                "full_name": "Managed User",
+                "username": "managed2",
+                "email": "managed2@example.com",
+                "contact_number": "+91 90000 00000",
+                "new_password1": new_password,
+                "new_password2": new_password,
+            },
+        )
+        self.assertRedirects(
+            response,
+            reverse("accounts_admin:student_detail", args=[self.student.pk]),
+        )
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.username, "managed2")
+        self.assertEqual(self.student.full_name, "Managed User")
+        self.assertTrue(self.student.check_password(new_password))
+        self.assertEqual(self.student.get_revealed_password(), new_password)
+
+    def test_admin_edit_without_password_keeps_the_old_one(self):
+        self.client.force_login(self.admin)
+        self.client.post(
+            reverse("accounts_admin:student_edit", args=[self.student.pk]),
+            {
+                "full_name": "Managed User",
+                "username": "managed",
+                "email": "managed@example.com",
+                "contact_number": "",
+                "new_password1": "",
+                "new_password2": "",
+            },
+        )
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.check_password(DEFAULT_PASSWORD))
+        self.assertEqual(self.student.get_revealed_password(), DEFAULT_PASSWORD)
+
+    def test_password_mismatch_is_rejected(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("accounts_admin:student_edit", args=[self.student.pk]),
+            {
+                "full_name": self.student.full_name,
+                "username": self.student.username,
+                "email": self.student.email,
+                "contact_number": "",
+                "new_password1": "BrandNewPass!2345",
+                "new_password2": "DifferentPass!2345",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.check_password(DEFAULT_PASSWORD))
+
+    def test_student_cannot_edit_users(self):
+        self.client.force_login(self.student)
+        response = self.client.get(
+            reverse("accounts_admin:student_edit", args=[self.student.pk])
+        )
+        self.assertEqual(response.status_code, 403)
 
 
 class DeactivationTests(MediaIsolationMixin, TestCase):

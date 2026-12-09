@@ -1,22 +1,27 @@
 {% extends "dashboard/base_admin.html" %}
 {% block title %}{{ student.display_name }} · {{ SITE_NAME }}{% endblock %}
-{% block topbar_title %}Student profile{% endblock %}
+{% block topbar_title %}User profile{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="eyebrow"><a href="{% url 'accounts_admin:student_list' %}" class="text-muted">Students</a> / Profile</div>
+    <div class="eyebrow"><a href="{% url 'accounts_admin:student_list' %}" class="text-muted">Users</a> / Profile</div>
     <h1>{{ student.display_name }}</h1>
     <p class="text-muted mb-0">@{{ student.username }} · Joined {{ student.date_joined|date:"d M Y" }}</p>
   </div>
-  <form method="post" action="{% url 'accounts_admin:student_toggle' student.pk %}" data-confirm="{% if student.is_active %}Deactivate{% else %}Activate{% endif %} this student account?{% if student.is_active %} They will be signed out and live playback will stop.{% endif %}">
-    {% csrf_token %}
-    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <button type="submit" class="btn {% if student.is_active %}btn-outline-danger{% else %}btn-brand{% endif %}">
-      <i class="bi {% if student.is_active %}bi-person-slash{% else %}bi-person-check{% endif %} me-1"></i>
-      {% if student.is_active %}Deactivate account{% else %}Activate account{% endif %}
-    </button>
-  </form>
+  <div class="d-flex flex-wrap gap-2 align-items-start">
+    <a href="{% url 'accounts_admin:student_edit' student.pk %}" class="btn btn-soft">
+      <i class="bi bi-pencil-square me-1"></i> Edit user
+    </a>
+    <form method="post" action="{% url 'accounts_admin:student_toggle' student.pk %}" data-confirm="{% if student.is_active %}Deactivate{% else %}Activate{% endif %} this user account?{% if student.is_active %} They will be signed out and live playback will stop.{% endif %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="btn {% if student.is_active %}btn-outline-danger{% else %}btn-brand{% endif %}">
+        <i class="bi {% if student.is_active %}bi-person-slash{% else %}bi-person-check{% endif %} me-1"></i>
+        {% if student.is_active %}Deactivate account{% else %}Activate account{% endif %}
+      </button>
+    </form>
+  </div>
 </div>
 
 <div class="row g-4">
@@ -39,14 +44,31 @@
           <div class="detail-row"><dt>Contact</dt><dd>{{ student.contact_number|default:"—" }}</dd></div>
           <div class="detail-row"><dt>Date joined</dt><dd>{{ student.date_joined|date:"d M Y, H:i" }}</dd></div>
           <div class="detail-row"><dt>Last sign-in</dt><dd>{% if student.last_login %}{{ student.last_login|date:"d M Y, H:i" }}{% else %}Never{% endif %}</dd></div>
+          <div class="detail-row">
+            <dt>Password</dt>
+            <dd>
+              {% if revealed_password %}
+                <details class="password-reveal">
+                  <summary>Show password</summary>
+                  <code class="password-value">{{ revealed_password }}</code>
+                </details>
+              {% else %}
+                <span class="text-muted small">Not available — set a new password to enable viewing.</span>
+              {% endif %}
+            </dd>
+          </div>
           <div class="detail-row"><dt>Active shares</dt><dd>{{ active_shares_count }}</dd></div>
         </dl>
+        <p class="small text-muted mt-3 mb-0">
+          <i class="bi bi-info-circle me-1"></i>
+          Passwords set or changed from now on are saved so administrators can view them. Passwords created before this feature cannot be recovered.
+        </p>
       </div>
     </div>
 
     <div class="surface-card">
       <div class="card-head"><h2>Recent activity</h2></div>
-      <div class="card-body">
+      <div class="card-body scroll-list">
         {% if recent_activity %}
           <div class="timeline">
             {% for log in recent_activity %}
@@ -60,7 +82,7 @@
             {% endfor %}
           </div>
         {% else %}
-          <p class="small text-muted mb-0">No activity from this student yet.</p>
+          <p class="small text-muted mb-0">No activity from this user yet.</p>
         {% endif %}
       </div>
     </div>
@@ -73,7 +95,7 @@
         <span class="small text-muted">{{ active_shares_count }} active share{{ active_shares_count|pluralize }}</span>
       </div>
       {% if shares %}
-        <div class="table-responsive">
+        <div class="table-responsive scroll-list">
           <table class="table table-hover align-middle">
             <thead><tr><th>Content</th><th>Access</th><th>Shared</th><th class="text-end">Open</th></tr></thead>
             <tbody>
@@ -106,7 +128,7 @@
         <div class="empty-state py-5">
           <div class="empty-icon"><i class="bi bi-share"></i></div>
           <h3>No content shared</h3>
-          <p class="mb-0">This student cannot see any content yet.</p>
+          <p class="mb-0">This user cannot see any content yet.</p>
         </div>
       {% endif %}
     </div>

@@ -1,0 +1,64 @@
+{% extends "dashboard/base_admin.html" %}
+{% block title %}Edit {{ student.display_name }} · {{ SITE_NAME }}{% endblock %}
+{% block topbar_title %}Edit user{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><a href="{% url 'accounts_admin:student_list' %}" class="text-muted">Users</a> / <a href="{% url 'accounts_admin:student_detail' student.pk %}" class="text-muted">{{ student.display_name }}</a> / Edit</div>
+    <h1>Edit {{ student.display_name }}</h1>
+    <p class="text-muted mb-0">Change this user's details or set a new password.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="surface-card">
+      <div class="card-body">
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>
+        {% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% include "partials/form_field.html" with field=form.full_name %}
+          {% include "partials/form_field.html" with field=form.username %}
+          {% include "partials/form_field.html" with field=form.email %}
+          {% include "partials/form_field.html" with field=form.contact_number %}
+
+          <hr class="my-4">
+          <h2 class="h6 mb-1">Reset password</h2>
+          <p class="small text-muted">Leave both password fields blank to keep the current password.</p>
+          {% include "partials/form_field.html" with field=form.new_password1 %}
+          {% include "partials/form_field.html" with field=form.new_password2 %}
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-brand"><i class="bi bi-check2 me-1"></i> Save changes</button>
+            <a href="{% url 'accounts_admin:student_detail' student.pk %}" class="btn btn-soft">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="surface-card">
+      <div class="card-head"><h2>Stored password</h2></div>
+      <div class="card-body">
+        {% if student.has_revealed_password %}
+          <p class="small text-muted mb-2">Current password on file:</p>
+          <details class="password-reveal">
+            <summary>Show password</summary>
+            <code class="password-value">{{ student.get_revealed_password }}</code>
+          </details>
+        {% else %}
+          <p class="small text-muted mb-0">No stored password is available for this account yet. Setting a new password below will make it viewable.</p>
+        {% endif %}
+        <div class="alert alert-warning small mb-0 mt-3">
+          <i class="bi bi-exclamation-triangle me-1"></i>
+          Passwords are stored in readable form at the administrator's request. Keep database access strictly limited.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -27,6 +27,7 @@ from apps.sharing.models import ContentShare
 from apps.topics.models import Topic
 
 from .forms import (
+    AdminUserEditForm,
     StyledPasswordChangeForm,
     StyledPasswordResetForm,
     StudentLoginForm,
@@ -133,7 +134,7 @@ def register(request):
             )
             messages.success(
                 request,
-                "Welcome aboard! Your student account is ready.",
+                "Welcome aboard! Your account is ready.",
             )
             return redirect("student:dashboard")
         messages.error(request, "Please correct the highlighted fields.")
@@ -321,7 +322,45 @@ def student_detail(request, pk):
             "shares": shares,
             "recent_activity": recent_activity,
             "active_shares_count": shares.filter(is_active=True).count(),
+            "revealed_password": student.get_revealed_password(),
         },
+    )
+
+
+@admin_required
+def student_edit(request, pk):
+    student = get_object_or_404(User, pk=pk, role=User.Role.STUDENT)
+
+    if request.method == "POST":
+        form = AdminUserEditForm(request.POST, instance=student)
+        if form.is_valid():
+            password_changed = bool(form.cleaned_data.get("new_password1"))
+            form.save()
+            log_activity(
+                request.user,
+                ActivityLog.Type.ADMIN_PASSWORD_RESET
+                if password_changed
+                else ActivityLog.Type.ADMIN_USER_UPDATE,
+                request=request,
+                metadata={
+                    "student_id": student.pk,
+                    "student_username": student.username,
+                },
+            )
+            messages.success(
+                request,
+                f"{student.display_name} has been updated"
+                + (" and their password was reset." if password_changed else "."),
+            )
+            return redirect("accounts_admin:student_detail", pk=student.pk)
+        messages.error(request, "Please correct the highlighted fields.")
+    else:
+        form = AdminUserEditForm(instance=student)
+
+    return render(
+        request,
+        "dashboard/students/edit.html",
+        {"form": form, "student": student},
     )
 
 
@@ -339,6 +378,6 @@ def student_toggle_active(request, pk):
         f"{student.display_name} has been {'activated' if activate else 'deactivated'}.",
     )
     next_url = request.POST.get("next") or ""
-    if next_url.startswith("/dashboard/students/"):
+    if next_url.startswith("/dashboard/users/"):
         return HttpResponseRedirect(next_url)
     return redirect("accounts_admin:student_detail", pk=student.pk)

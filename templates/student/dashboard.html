@@ -3,7 +3,7 @@
 
 {% block content %}
 <section class="welcome-band">
-  <div class="eyebrow" style="color:#5eead4;">Student portal</div>
+  <div class="eyebrow" style="color:#5eead4;">User portal</div>
   <h1>Welcome back, {{ request.user.get_short_name }}.</h1>
   <p>Here is the training material your administrator has shared with your account.</p>
   <i class="bi bi-mortarboard band-icon" aria-hidden="true"></i>
@@ -20,7 +20,7 @@
     </div>
 
     {% if recent_contents %}
-      <div class="content-grid grid-2">
+      <div class="content-grid grid-2 scroll-list">
         {% for content in recent_contents %}
           {% include "student/_content_card.html" with content=content %}
         {% endfor %}
@@ -61,7 +61,7 @@
 
     <div class="surface-card">
       <div class="card-head"><h2>Latest shares</h2></div>
-      <div class="card-body">
+      <div class="card-body scroll-list">
         {% if recent_shares %}
           <div class="timeline">
             {% for share in recent_shares %}
@@ -73,6 +73,30 @@
           </div>
         {% else %}
           <p class="small text-muted mb-0">Share activity will appear here.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="surface-card mt-4">
+      <div class="card-head">
+        <h2>Secure links</h2>
+        <a href="{% url 'secure_links:list' %}" class="small text-brand text-decoration-none">View all</a>
+      </div>
+      <div class="card-body scroll-list scroll-list--short">
+        {% if available_secure_links %}
+          <div class="d-grid gap-2">
+            {% for access in available_secure_links %}
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="min-w-0">
+                  <div class="fw-semibold text-ink text-truncate">{{ access.link.title }}</div>
+                  <div class="text-muted" style="font-size:0.72rem;">Expires {{ access.link.expires_at|date:"d M, H:i" }}</div>
+                </div>
+                <a href="{% url 'secure_links_public:resolve' access.link.token %}" class="btn btn-sm btn-brand flex-shrink-0">Open <i class="bi bi-box-arrow-up-right ms-1"></i></a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No secure links are available right now.</p>
         {% endif %}
       </div>
     </div>

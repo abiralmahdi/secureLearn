@@ -1,0 +1,91 @@
+{% extends "base_student.html" %}
+{% block title %}Secure links · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<section class="welcome-band">
+  <div class="eyebrow" style="color:#5eead4;">Shared with you</div>
+  <h1>Secure links</h1>
+  <p>Links to external destinations shared with you. Some can be opened once; others can be reopened until they expire.</p>
+  <i class="bi bi-link-45deg band-icon" aria-hidden="true"></i>
+</section>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="surface-card">
+      <div class="card-head">
+        <h2>Your links</h2>
+        <span class="small text-muted">{{ available_count }} available</span>
+      </div>
+
+      {% if accesses %}
+        <div class="card-body">
+          <div class="d-grid gap-3 scroll-list">
+            {% for access in accesses %}
+              <div class="link-ticket">
+                <div class="link-ticket-icon">
+                  <i class="bi bi-camera-video"></i>
+                </div>
+                <div class="min-w-0 flex-grow-1">
+                  <div class="fw-semibold text-ink">{{ access.link.title }}</div>
+                  <div class="text-muted small">
+                    {% if access.link.notes %}{{ access.link.notes|truncatechars:90 }} · {% endif %}
+                    Expires {{ access.link.expires_at|date:"d M Y, H:i" }}
+                  </div>
+                  <div class="mt-2">
+                    {% if access.status == 'available' %}
+                      {% if access.open_count %}
+                        <span class="badge badge-soft-brand">Opened {{ access.open_count }}× · still available</span>
+                      {% else %}
+                        <span class="badge badge-soft-success">Available</span>
+                      {% endif %}
+                    {% elif access.status == 'used' %}
+                      <span class="badge badge-soft-brand">Opened</span>
+                    {% elif access.status == 'expired' %}
+                      <span class="badge badge-soft-warning">Expired</span>
+                    {% else %}
+                      <span class="badge badge-soft-muted">Revoked</span>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="link-ticket-action">
+                  {% if access.status == 'available' %}
+                    <a href="{% url 'secure_links_public:resolve' access.link.token %}" class="btn btn-brand btn-sm">
+                      Open link <i class="bi bi-box-arrow-up-right ms-1"></i>
+                    </a>
+                    <div class="text-muted" style="font-size:0.7rem;">
+                      {% if access.link.single_use %}Single use{% else %}Reusable until expiry{% endif %}
+                    </div>
+                  {% else %}
+                    <button type="button" class="btn btn-soft btn-sm" disabled>Unavailable</button>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-link-45deg"></i></div>
+          <h3>No secure links yet</h3>
+          <p>When an administrator shares a secure link with you, it will appear here.</p>
+          <a href="{% url 'student:dashboard' %}" class="btn btn-soft btn-sm">Back to dashboard</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="surface-card">
+      <div class="card-body small text-muted">
+        <div class="d-flex gap-2 align-items-start">
+          <i class="bi bi-shield-lock text-brand fs-5"></i>
+          <div>
+            <strong class="d-block text-ink mb-1">Protected redirect</strong>
+            The destination is never shown. Opening a link redirects you only after a server-side check of your account, the expiry and the single-use rule.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

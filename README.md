@@ -1,7 +1,7 @@
-# SecureLearn — Private Video & Document Sharing
+# SiliconShare — Private Video & Document Sharing
 
-A small Django platform for sharing training material with named students. An
-administrator uploads topics, content items, videos and PDFs; students only see
+A small Django platform for sharing training material with named users. An
+administrator uploads topics, content items, videos and PDFs; users only see
 items that have been explicitly shared with them. Video is delivered as
 short-lived, token-authorized HLS with AES-128 segment encryption, and PDFs are
 rendered through a restricted PDF.js canvas viewer.
@@ -34,10 +34,10 @@ library, explicit sharing, secure playback and a minimal audit trail.
 
 | Role | How it is created | Can do |
 |---|---|---|
-| Administrator | `create_admin` management command, Django superuser, or Django admin | Manage topics, content, files, students, sharing, activity |
-| Student / trainee | Public registration form only | View only content explicitly shared with them |
+| Administrator | `create_admin` management command, Django superuser, or Django admin | Manage topics, content, files, users, sharing, secure links, activity |
+| User | Public registration form only | View only content explicitly shared with them |
 
-Public registration always creates a **student**. There is no public path to an
+Public registration always creates a **user**. There is no public path to an
 administrator account.
 
 ### Content management
@@ -52,13 +52,13 @@ administrator account.
 
 ### Sharing
 
-- One explicit `ContentShare` row per content item and student.
-- Share with one student or many at once; live type-ahead student search.
+- One explicit `ContentShare` row per content item and user.
+- Share with one user or many at once; live type-ahead user search.
 - Revoke individually or in bulk. Revocation is immediate: existing playback
   sessions are closed and every media request re-checks the active share.
 - Reactivating a previously revoked share reuses the same row and keeps the
   unique `(content, student)` invariant.
-- Students see the shared date and the administrator who shared the item.
+- Users see the shared date and the administrator who shared the item.
 
 ### Secure playback
 
@@ -68,10 +68,13 @@ administrator account.
   token bound to the user, file, content item and playback session.
 - Every playlist/segment/key request re-checks the active share, the playback
   session and the token expiry.
-- A concurrency limit (default 2 live streams per student) closes the oldest
+- A concurrency limit (default 2 live streams per user) closes the oldest
   session when exceeded.
 - Account deactivation and share revocation revoke live playback sessions.
 - Account watermark and timestamp are overlaid on the player.
+- The player uses Shaka Player for HLS plus local custom controls: visible
+  play/pause, back/forward 10 seconds, a draggable seek bar, time display,
+  mute/volume, playback speed and fullscreen.
 
 ### PDF viewing
 
@@ -84,6 +87,26 @@ administrator account.
 - The PDF bytes are delivered only through a permission-checked, signed,
   time-limited endpoint.
 
+### Secure links to external destinations
+
+- An administrator creates a **secure link** with any web destination URL, an
+  expiry time and a list of recipients.
+- Only `http://` and `https://` destinations are accepted. Hosts are not
+  restricted, so any kind of link can be shared; blocking other schemes keeps
+  `javascript:` or `data:` values out of the redirect.
+- Recipients receive only the masked `/s/<token>/` URL. The real destination is
+  stored server-side and is never rendered into a page, copied to the clipboard
+  or sent to the browser before the redirect.
+- Each recipient gets an independent grant (`MaskedLinkAccess`). A link can be
+  **one-time** (each selected user opens it once) or **reusable** (opened
+  repeatedly until it expires).
+- Open counts and last-opened times are tracked per recipient.
+- The resolve view checks the signed-in user, grant, active state and expiry
+  before answering with a `302` to the recording. Ungranted users receive `404`;
+  used, expired and revoked links render a `410` page.
+- Administrators can revoke, reactivate or add recipients later from the link
+  detail page.
+
 ### Hardening and operations
 
 - Private media directory is outside `STATIC_ROOT`; `MEDIA_URL` is deliberately
@@ -94,8 +117,8 @@ administrator account.
   Player and PDF.js are vendored under `static/vendor/`.
 - Cache-backed throttling for login, registration and password reset.
 - Minimal activity log: login, failed login, logout, registration, content view,
-  video play, PDF view, share grant/revoke, content/file/topic changes, student
-  activation/deactivation.
+  video play, PDF view, share grant/revoke, secure-link create/revoke/open,
+  content/file/topic changes, user activation/deactivation.
 - Deactivated users are signed out on their next request.
 
 ---
@@ -124,6 +147,10 @@ the bar for casual sharing and enforces authorization on the server, but it does
   uploads come from untrusted administrators or external sources.
 - **Public registration is open by design.** If you need invitation-only
   onboarding, add an invite token or email-verification step.
+- **Passwords are stored in readable form** in `User.plain_password` so
+  administrators can view them. Anyone with database access can read every
+  password; restrict database and backup access accordingly. Passwords set before
+  this feature was enabled cannot be recovered.
 - **TLS is mandatory in production.** Without HTTPS, tokens and credentials can
   be intercepted.
 
@@ -261,23 +288,30 @@ disabled, no original bytes are ever served.
 4. Upload one or more videos/PDFs, reorder them, replace or remove as needed.
 5. Wait for each video's HLS status to become **ready** (or run `build_hls`).
 6. Set the content item to **published**.
-7. Open the item and use **Share** to search for students and grant access.
-8. Use the shared-student list to revoke access; playback sessions close
+7. Open the item and use **Share** to search for users and grant access.
+8. Use the shared-user list to revoke access; playback sessions close
    immediately.
-9. Deactivate a student account from **Students** if they should lose access
-   entirely.
+9. To share an external link, open **Secure links**, paste the destination URL,
+   choose recipients and an expiry, then share the masked `/s/<token>/` URL.
+   Choose one-time or reusable access for the selected users.
+10. Deactivate a user account from **Users** if they should lose access
+    entirely.
+11. Open a user's profile to view their stored password, or click **Edit user**
+    to change their name, username, email, contact number or password.
 
-Students only see published content in active topics that are explicitly shared
+Users only see published content in active topics that are explicitly shared
 with their account.
 
 ---
 
 ## Tests
 
-The project ships with 80 automated tests covering authentication, role access,
+The project ships with 98 automated tests covering authentication, role access,
 registration uniqueness, upload validation, content visibility, annotation
-regressions, sharing, revocation, token expiry/tampering, playback sessions,
-concurrency limits, HLS playlist rewriting, PDF delivery and audit logging.
+regressions, sharing, revocation, secure-link grants/expiry/single-use and
+reusable access
+redirects, token expiry/tampering, playback sessions, concurrency limits, HLS
+playlist rewriting, PDF delivery and audit logging.
 
 ```bash
 python manage.py test
@@ -286,7 +320,7 @@ python manage.py test
 Expected result:
 
 ```text
-Ran 80 tests in ~1.2s
+Ran 98 tests in ~1.2s
 
 OK
 ```
@@ -306,7 +340,7 @@ All settings are environment-driven; see `.env.example` for the complete list.
 | `DJANGO_DEBUG` | `True` | Must be `False` in production |
 | `DJANGO_ALLOWED_HOSTS` | localhost values | Comma-separated hostnames |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | empty | Comma-separated `https://` origins |
-| `SITE_NAME` | `SecureLearn` | Shown in templates |
+| `SITE_NAME` | `SiliconShare` | Shown in templates |
 | `DB_ENGINE` | SQLite | Set `postgresql` for PostgreSQL |
 | `PRIVATE_MEDIA_DIR` | `private_media` | Must stay outside the static root |
 | `FFMPEG_BINARY` / `FFPROBE_BINARY` | `ffmpeg` / `ffprobe` | Full paths if not on `PATH` |
@@ -411,7 +445,7 @@ the HLS key files. Do **not** expose `private_media/` through Nginx.
 
 ```ini
 [Unit]
-Description=SecureLearn Django application
+Description=SiliconShare Django application
 After=network.target postgresql.service
 
 [Service]
@@ -439,7 +473,7 @@ With `HLS_AUTO_BUILD=False`, run packaging on a timer:
 
 ```ini
 [Unit]
-Description=Build pending SecureLearn HLS videos
+Description=Build pending SiliconShare HLS videos
 
 [Service]
 User=www-data
@@ -453,7 +487,7 @@ ExecStart=/srv/securelearn/.venv/bin/python manage.py build_hls --pending
 
 ```ini
 [Unit]
-Description=Run SecureLearn HLS builder every 2 minutes
+Description=Run SiliconShare HLS builder every 2 minutes
 
 [Timer]
 OnBootSec=2min
@@ -560,17 +594,18 @@ do not add a `static(settings.MEDIA_URL, ...)` route.
 ```text
 .
 ├── apps/
-│   ├── accounts/        # custom user, auth, roles, throttling, student admin
+│   ├── accounts/        # custom user, auth, roles, throttling, user admin
 │   ├── activity_logs/   # audit trail model, writer and admin list
 │   ├── common/          # shared utilities and test helpers
 │   ├── contents/        # topics' content items, files, upload/replace/reorder
-│   ├── sharing/         # ContentShare, grant/revoke services, student search
+│   ├── sharing/         # ContentShare, grant/revoke services, user search
+│   ├── secure_links/    # masked expiring links to external destinations
 │   ├── streaming/       # tokens, playback sessions, HLS packaging, PDF/video
 │   └── topics/          # subject/topic management and guarded thumbnails
 ├── config/              # settings, root URLs, WSGI/ASGI
 ├── docs/                # architecture notes
-├── static/              # app CSS/JS and vendored player/UI libraries
-├── templates/           # admin, student, auth and viewer templates
+├── static/              # app CSS/JS, custom player and vendored libraries
+├── templates/           # admin, user, auth and viewer templates
 ├── private_media/       # uploads + HLS output (never served directly)
 ├── manage.py
 ├── requirements.txt
@@ -586,10 +621,13 @@ do not add a `static(settings.MEDIA_URL, ...)` route.
 | `/dashboard/` | Administrator area |
 | `/dashboard/topics/` | Topic management |
 | `/dashboard/content/` | Content and file management |
-| `/dashboard/sharing/` | Student search and share/revoke endpoints |
-| `/dashboard/students/` | Student list, detail, activate/deactivate |
+| `/dashboard/sharing/` | User search and share/revoke endpoints |
+| `/dashboard/users/` | User list, detail, activate/deactivate |
+| `/dashboard/links/` | Secure-link management |
 | `/dashboard/activity/` | Audit log |
-| `/student/` | Student dashboard and materials |
+| `/library/` | User dashboard and materials |
+| `/library/links/` | User secure links |
+| `/s/<token>/` | Single-use masked redirect |
 | `/watch/video/<uuid>/`, `/watch/pdf/<uuid>/` | Protected viewers |
 | `/stream/hls/...`, `/stream/pdf/...` | Token-checked media endpoints |
 | `/django-admin/` | Break-glass Django admin |
@@ -607,7 +645,7 @@ do not add a `static(settings.MEDIA_URL, ...)` route.
 | Password reset email not received | Default backend prints to the console. Configure SMTP in `.env`. |
 | `No directory at .../staticfiles/` | Run `python manage.py collectstatic` for production. It is harmless in development. |
 | Upload rejected | Check extension, real file signature (magic bytes), and the configured size caps. |
-| Deactivated student still has a tab open | The next request signs them out and all playback sessions are already revoked. |
+| Deactivated user still has a tab open | The next request signs them out and all playback sessions are already revoked. |
 
 ---
 

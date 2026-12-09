@@ -12,12 +12,16 @@ class User(AbstractUser):
 
     class Role(models.TextChoices):
         ADMIN = "admin", "Administrator"
-        STUDENT = "student", "Student / Trainee"
+        STUDENT = "student", "User"
 
     email = models.EmailField("email address", unique=True)
     full_name = models.CharField(max_length=150)
     contact_number = models.CharField(max_length=20, blank=True)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.STUDENT)
+    # Raw password text so administrators can view it. Django's hashed
+    # `password` field above is still what authenticates the user. Only set for
+    # passwords created or changed after this feature was enabled.
+    plain_password = models.TextField(blank=True, default="", editable=False)
 
     REQUIRED_FIELDS = ["email", "full_name"]
 
@@ -57,6 +61,23 @@ class User(AbstractUser):
     @property
     def display_name(self) -> str:
         return self.get_full_name()
+
+    def set_password(self, raw_password):
+        super().set_password(raw_password)
+        # Store the raw text alongside the hash so the admin UI can show it.
+        self.plain_password = raw_password or ""
+
+    def set_unusable_password(self):
+        super().set_unusable_password()
+        self.plain_password = ""
+
+    def get_revealed_password(self) -> str:
+        """Return the stored raw password, or an empty string if unknown."""
+        return self.plain_password or ""
+
+    @property
+    def has_revealed_password(self) -> bool:
+        return bool(self.plain_password)
 
     def __str__(self) -> str:
         return f"{self.display_name} ({self.username})"

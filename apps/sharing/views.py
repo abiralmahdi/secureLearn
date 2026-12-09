@@ -60,7 +60,7 @@ def share(request, content_id):
     student_ids = request.POST.getlist("student_ids")
 
     if not student_ids:
-        messages.error(request, "Select at least one student to share with.")
+        messages.error(request, "Select at least one user to share with.")
         return redirect("contents_admin:detail", pk=content.pk)
 
     students = list(
@@ -69,19 +69,19 @@ def share(request, content_id):
         )
     )
     if not students:
-        messages.error(request, "No valid, active students were selected.")
+        messages.error(request, "No valid, active users were selected.")
         return redirect("contents_admin:detail", pk=content.pk)
 
     granted, already = share_content(content, students, request.user)
     if granted:
         messages.success(
             request,
-            f"Shared “{content.title}” with {granted} student"
+            f"Shared “{content.title}” with {granted} user"
             f"{'s' if granted != 1 else ''}."
             + (f" {already} already had access." if already else ""),
         )
     else:
-        messages.info(request, "The selected students already have access to this content.")
+        messages.info(request, "The selected users already have access to this content.")
     return redirect("contents_admin:detail", pk=content.pk)
 
 
@@ -91,14 +91,14 @@ def revoke(request, content_id):
     content = get_object_or_404(Content, pk=content_id)
     student_ids = request.POST.getlist("student_ids")
     if not student_ids:
-        messages.error(request, "Select at least one student to revoke access from.")
+        messages.error(request, "Select at least one user to revoke access from.")
         return redirect("contents_admin:detail", pk=content.pk)
 
     revoked = revoke_shares(content, student_ids, request.user)
     if revoked:
         messages.success(
             request,
-            f"Revoked access for {revoked} student{'s' if revoked != 1 else ''}. "
+            f"Revoked access for {revoked} user{'s' if revoked != 1 else ''}. "
             "Their live playback sessions were closed.",
         )
     else:

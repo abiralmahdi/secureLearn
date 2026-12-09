@@ -53,7 +53,7 @@ class ContentShare(models.Model):
 
     def clean(self):
         if self.student_id and getattr(self.student, "role", None) != "student":
-            raise ValidationError("Content can only be shared with students.")
+            raise ValidationError("Content can only be shared with users.")
 
     @property
     def is_currently_active(self) -> bool:
